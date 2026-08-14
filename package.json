@@ -1,0 +1,41 @@
+{
+  "name": "apexcore",
+  "version": "1.0.0",
+  "private": true,
+  "description": "APEXCORE - Production-Ready Premium Sports E-commerce Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces",
+    "dev:api": "npm run start:dev --workspace=apexcore-api",
+    "dev:web": "npm run dev --workspace=apexcore-web",
+    "build": "npm run build --workspaces",
+    "build:types": "npm run build --workspace=@apexcore/types",
+    "build:api": "npm run build --workspace=apexcore-api",
+    "build:web": "npm run build --workspace=apexcore-web",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces",
+    "prisma:generate": "npm run prisma:generate --workspace=apexcore-api",
+    "prisma:push": "npx prisma db push --schema=apps/api/prisma/schema.prisma",
+    "prisma:migrate": "npm run prisma:migrate --workspace=apexcore-api",
+    "prisma:seed": "npm run prisma:seed --workspace=apexcore-api",
+    "seed": "npm run prisma:seed --workspace=apexcore-api",
+    "prisma:studio": "npm run prisma:studio --workspace=apexcore-api",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "keywords": [
+    "ecommerce",
+    "sports",
+    "nextjs",
+    "nestjs",
+    "prisma",
+    "postgresql",
+    "typescript",
+    "tailwind"
+  ],
+  "author": "APEXCORE Team",
+  "license": "MIT"
+}

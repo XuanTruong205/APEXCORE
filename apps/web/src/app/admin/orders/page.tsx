@@ -1,0 +1,274 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { ShoppingBag, Search, Edit3, CheckCircle2, Truck, XCircle, ArrowRight } from 'lucide-react';
+import { api } from '../../../lib/api-client';
+import { Order, OrderStatus } from '@apexcore/types';
+import { formatVND, formatDate } from '../../../lib/utils';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { toast } from 'sonner';
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Status transition modal
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [newStatus, setNewStatus] = useState<OrderStatus>(OrderStatus.CONFIRMED);
+  const [statusNote, setStatusNote] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  async function loadOrders() {
+    setIsLoading(true);
+    const query = statusFilter !== 'ALL' ? `?status=${statusFilter}` : '';
+    const res = await api.get<any>(`/orders/admin/all${query}`);
+    if (res.success && res.data) {
+      setOrders(res.data);
+    }
+    setIsLoading(false);
+  }
+
+  useEffect(() => {
+    loadOrders();
+  }, [statusFilter]);
+
+  const handleUpdateStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+
+    setIsUpdating(true);
+    try {
+      const res = await api.patch(`/orders/admin/${selectedOrder.id}/status`, {
+        status: newStatus,
+        note: statusNote,
+      });
+
+      if (res.success) {
+        toast.success(`Order #${selectedOrder.orderNumber} status changed to ${newStatus}`);
+        setSelectedOrder(null);
+        setStatusNote('');
+        loadOrders();
+      } else {
+        toast.error(res.message || 'Invalid state transition');
+      }
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const getValidTransitions = (status: OrderStatus): OrderStatus[] => {
+    switch (status) {
+      case OrderStatus.PENDING:
+        return [OrderStatus.CONFIRMED, OrderStatus.CANCELLED];
+      case OrderStatus.CONFIRMED:
+        return [OrderStatus.PROCESSING, OrderStatus.CANCELLED];
+      case OrderStatus.PROCESSING:
+        return [OrderStatus.READY_TO_SHIP, OrderStatus.CANCELLED];
+      case OrderStatus.READY_TO_SHIP:
+        return [OrderStatus.SHIPPING, OrderStatus.CANCELLED];
+      case OrderStatus.SHIPPING:
+        return [OrderStatus.DELIVERED, OrderStatus.CANCELLED];
+      case OrderStatus.DELIVERED:
+        return [OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED];
+      default:
+        return [];
+    }
+  };
+
+  const filteredOrders = orders.filter(
+    (o) =>
+      o.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.user?.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.user?.email.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
+            ORDER FULFILLMENT & SHIPMENTS
+          </h1>
+          <p className="text-xs text-foreground-muted">
+            Manage dispatch workflow, state machines, and carrier tracking.
+          </p>
+        </div>
+      </div>
+
+      {/* Filter Tabs & Search */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-1.5 p-1 rounded-card bg-surface border border-border">
+          {['ALL', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPING', 'DELIVERED', 'CANCELLED'].map(
+            (st) => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-btn text-xs font-bold uppercase tracking-wider transition-colors ${
+                  statusFilter === st
+                    ? 'bg-black text-white'
+                    : 'text-foreground-secondary hover:text-black'
+                }`}
+              >
+                {st}
+              </button>
+            ),
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 p-3 rounded-card bg-surface border border-border">
+          <Search className="w-4 h-4 text-foreground-muted" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by order number #APX-..., customer name, or email..."
+            className="w-full text-xs font-medium bg-transparent focus:outline-none text-foreground placeholder:text-foreground-muted"
+          />
+        </div>
+      </div>
+
+      {/* Orders Table */}
+      <div className="rounded-card border border-border bg-surface overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
+              <tr>
+                <th className="p-4">Order #</th>
+                <th className="p-4">Customer</th>
+                <th className="p-4">Items / Total</th>
+                <th className="p-4">Payment</th>
+                <th className="p-4">Fulfillment Status</th>
+                <th className="p-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filteredOrders.map((order) => {
+                const transitions = getValidTransitions(order.status);
+                return (
+                  <tr key={order.id} className="hover:bg-bg-secondary/50 transition-colors">
+                    <td className="p-4 font-mono font-bold text-foreground">
+                      #{order.orderNumber}
+                      <span className="text-[10px] text-foreground-muted block font-sans">
+                        {formatDate(order.createdAt)}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className="font-bold text-foreground block">{order.user?.fullName}</span>
+                      <span className="text-[11px] text-foreground-muted">{order.user?.email}</span>
+                    </td>
+                    <td className="p-4">
+                      <span className="font-black text-foreground block">
+                        {formatVND(order.total)}
+                      </span>
+                      <span className="text-[11px] text-foreground-muted">
+                        {order.items?.length || 0} items
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className="font-semibold block">{order.paymentMethod}</span>
+                      <span
+                        className={`text-[10px] font-bold uppercase ${
+                          order.paymentStatus === 'PAID' ? 'text-status-success' : 'text-amber-600'
+                        }`}
+                      >
+                        {order.paymentStatus}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <Badge
+                        variant={
+                          order.status === 'DELIVERED'
+                            ? 'success'
+                            : order.status === 'CANCELLED'
+                              ? 'danger'
+                              : 'secondary'
+                        }
+                      >
+                        {order.status}
+                      </Badge>
+                    </td>
+                    <td className="p-4 text-right">
+                      {transitions.length > 0 ? (
+                        <button
+                          onClick={() => {
+                            setSelectedOrder(order);
+                            setNewStatus(transitions[0]);
+                          }}
+                          className="px-3 py-1.5 rounded-btn bg-black text-white hover:bg-zinc-800 text-[11px] font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3 h-3" /> Update Status
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-foreground-muted">
+                          Terminal State
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Update Status Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div onClick={() => setSelectedOrder(null)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="relative z-10 w-full max-w-md bg-surface rounded-modal p-6 shadow-modal border border-border space-y-4">
+            <h3 className="text-base font-bold uppercase text-foreground">
+              Transition Order #{selectedOrder.orderNumber}
+            </h3>
+            <p className="text-xs text-foreground-muted">
+              Current state: <strong className="text-black">{selectedOrder.status}</strong>
+            </p>
+
+            <form onSubmit={handleUpdateStatus} className="space-y-4 text-xs">
+              <div>
+                <label className="font-bold uppercase tracking-wider block mb-1">
+                  Next Valid State
+                </label>
+                <select
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value as OrderStatus)}
+                  className="w-full h-11 px-3 rounded-input border border-border bg-surface font-bold"
+                >
+                  {getValidTransitions(selectedOrder.status).map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold uppercase tracking-wider block mb-1">
+                  Internal Ops Note
+                </label>
+                <input
+                  type="text"
+                  value={statusNote}
+                  onChange={(e) => setStatusNote(e.target.value)}
+                  placeholder="e.g. Dispatched with courier tracking"
+                  className="w-full h-11 px-3 rounded-input border border-border bg-surface font-medium"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <Button type="button" variant="outline" onClick={() => setSelectedOrder(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={isUpdating}>
+                  Confirm Transition
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
