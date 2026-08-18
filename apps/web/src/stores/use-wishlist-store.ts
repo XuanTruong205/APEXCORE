@@ -7,7 +7,7 @@ interface WishlistState {
   isLoading: boolean;
   itemIds: Set<string>;
   fetchWishlist: () => Promise<void>;
-  toggleWishlist: (productId: string) => Promise<{ added: boolean; message?: string }>;
+  toggleWishlist: (productId: string) => Promise<{ success: boolean; added: boolean; message?: string }>;
   isWishlisted: (productId: string) => boolean;
 }
 
@@ -45,11 +45,11 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
         }
         set({ itemIds: currentIds });
         get().fetchWishlist();
-        return { added, message: res.data.message };
+        return { success: true, added, message: res.data.message };
       }
-      return { added: false, message: res.message || 'Action failed' };
+      return { success: false, added: false, message: res.message || 'Không thể cập nhật danh sách yêu thích' };
     } catch (err: any) {
-      return { added: false, message: err.message };
+      return { success: false, added: false, message: err.message || 'Không thể cập nhật danh sách yêu thích' };
     }
   },
 

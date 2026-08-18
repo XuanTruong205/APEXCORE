@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProductFilterDto } from './dto/product-filter.dto';
@@ -312,6 +313,7 @@ export class ProductsService {
     }
 
     const { images = [], variants = [], ...productData } = dto;
+    this.assertImagePrimarySelection(images);
 
     return this.prisma.product.create({
       data: {
@@ -351,16 +353,75 @@ export class ProductsService {
     }
 
     const { images, variants, ...productData } = dto;
+    if (images) this.assertImagePrimarySelection(images);
 
-    return this.prisma.product.update({
-      where: { id },
-      data: productData,
-      include: {
-        images: true,
-        variants: {
-          include: { color: true, size: true },
+    return this.prisma.$transaction(async (tx) => {
+      if (variants) {
+        for (const variant of variants) {
+          const existingVariant = await tx.productVariant.findUnique({
+            where: {
+              productId_colorId_sizeId: {
+                productId: id,
+                colorId: variant.colorId,
+                sizeId: variant.sizeId,
+              },
+            },
+          });
+
+          if (existingVariant) {
+            if (variant.stock !== existingVariant.stock) {
+              throw new BadRequestException(
+                'Existing variant stock must be changed through the inventory adjustment endpoint',
+              );
+            }
+            await tx.productVariant.update({
+              where: { id: existingVariant.id },
+              data: {
+                sku: variant.sku,
+                ...(variant.priceOverride !== undefined
+                  ? { priceOverride: variant.priceOverride }
+                  : {}),
+              },
+            });
+          } else {
+            await tx.productVariant.create({
+              data: {
+                productId: id,
+                colorId: variant.colorId,
+                sizeId: variant.sizeId,
+                sku: variant.sku,
+                priceOverride: variant.priceOverride,
+                stock: variant.stock,
+                status: variant.stock > 0 ? ProductStatus.ACTIVE : ProductStatus.OUT_OF_STOCK,
+              },
+            });
+          }
+        }
+      }
+
+      return tx.product.update({
+        where: { id },
+        data: {
+          ...productData,
+          ...(images
+            ? {
+                images: {
+                  deleteMany: {},
+                  create: images.map((image, index) => ({
+                    url: image.url,
+                    altText: image.altText,
+                    isPrimary: image.isPrimary ?? index === 0,
+                    displayOrder: image.displayOrder ?? index,
+                  })),
+                },
+              }
+            : {}),
         },
-      },
+        include: {
+          images: { orderBy: { displayOrder: 'asc' } },
+          variants: { include: { color: true, size: true } },
+        },
+      });
     });
   }
 
@@ -370,8 +431,21 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    return this.prisma.product.delete({
-      where: { id },
+    return this.prisma.$transaction(async (tx) => {
+      await tx.productVariant.updateMany({
+        where: { productId: id },
+        data: { status: ProductStatus.ARCHIVED },
+      });
+      return tx.product.update({
+        where: { id },
+        data: { status: ProductStatus.ARCHIVED },
+      });
     });
+  }
+
+  private assertImagePrimarySelection(images: Array<{ isPrimary?: boolean }>) {
+    if (images.filter((image) => image.isPrimary).length > 1) {
+      throw new BadRequestException('A product can only have one primary image');
+    }
   }
 }

@@ -53,7 +53,8 @@ export class ReturnsController {
   async updateStatus(
     @Param('id') returnId: string,
     @Body() dto: UpdateReturnStatusDto,
+    @CurrentUser('id') actorId: string,
   ) {
-    return this.returnsService.updateStatus(returnId, dto);
+    return this.returnsService.updateStatus(returnId, dto, actorId);
   }
 }

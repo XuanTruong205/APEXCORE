@@ -13,11 +13,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret:
-          config.get<string>('JWT_ACCESS_SECRET') ||
-          'apexcore_super_secret_access_jwt_key_2026',
+        secret: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
         signOptions: {
-          expiresIn: config.get<string>('JWT_ACCESS_EXPIRATION') || '15m',
+          expiresIn: config.getOrThrow<string>('JWT_ACCESS_EXPIRATION'),
         },
       }),
     }),

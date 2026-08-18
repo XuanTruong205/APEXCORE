@@ -4,7 +4,7 @@ import {
   IsDateString,
   IsEnum,
   IsNotEmpty,
-  IsNumber,
+  IsInt,
   IsOptional,
   IsPositive,
   IsString,
@@ -19,7 +19,7 @@ export class ValidateCouponDto {
   code: string;
 
   @ApiProperty({ example: 1000000 })
-  @IsNumber()
+  @IsInt()
   @Min(0)
   orderSubtotal: number;
 }
@@ -35,31 +35,31 @@ export class CreateCouponDto {
   type: CouponType;
 
   @ApiProperty({ example: 15, description: 'Percentage (15) or fixed amount in VND' })
-  @IsNumber()
+  @IsInt()
   @IsPositive()
   value: number;
 
   @ApiPropertyOptional({ example: 500000 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Min(0)
   minimumOrder?: number;
 
   @ApiPropertyOptional({ example: 300000 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Min(0)
   maximumDiscount?: number;
 
   @ApiPropertyOptional({ example: 500 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @IsPositive()
   usageLimit?: number;
 
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @IsPositive()
   usagePerUser?: number = 1;
 

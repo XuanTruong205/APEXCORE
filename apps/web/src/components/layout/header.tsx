@@ -7,7 +7,6 @@ import { useCartStore } from '../../stores/use-cart-store';
 import { useWishlistStore } from '../../stores/use-wishlist-store';
 import { useAuthStore } from '../../stores/use-auth-store';
 import { useTranslation } from '../../stores/use-language-store';
-import { LanguageSwitcher } from '../ui/language-switcher';
 import { MegaMenu } from './mega-menu';
 import { SearchModal } from './search-modal';
 import { MobileNav } from './mobile-nav';
@@ -29,11 +28,10 @@ export function Header() {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 20) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
+      const nextIsScrolled = window.scrollY > 20;
+      setIsScrolled((current) =>
+        current === nextIsScrolled ? current : nextIsScrolled,
+      );
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
@@ -63,7 +61,7 @@ export function Header() {
           <div className="flex items-center gap-4">
             <button
               onClick={() => setIsMobileNavOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label="Mở menu điều hướng"
               className="lg:hidden p-1.5 -ml-1.5 text-foreground hover:bg-bg-soft rounded-input transition-colors"
             >
               <Menu className="w-6 h-6" />
@@ -87,7 +85,7 @@ export function Header() {
                 <Link
                   href={item.href}
                   className={cn(
-                    'text-xs font-bold uppercase tracking-widest transition-colors duration-150 relative py-2',
+                    'text-xs xl:text-sm font-bold uppercase tracking-widest transition-colors duration-150 relative py-2',
                     activeMenu === item.menuKey
                       ? 'text-black after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-black'
                       : 'text-foreground-secondary hover:text-black',
@@ -101,9 +99,6 @@ export function Header() {
 
           {/* Actions & Utilities */}
           <div className="flex items-center gap-1 sm:gap-3">
-            {/* Language Switcher */}
-            <LanguageSwitcher variant="pill" className="hidden sm:inline-flex mr-1" />
-
             {/* Admin Dashboard Quick Link (if Admin) */}
             {isAdmin && (
               <Link
@@ -111,15 +106,15 @@ export function Header() {
                 className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-zinc-900 text-white hover:bg-zinc-800 transition-all shadow-sm"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Admin
+                Quản trị
               </Link>
             )}
 
             {/* Search Trigger */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              aria-label="Search store"
-              className="p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors"
+              aria-label="Tìm kiếm cửa hàng"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors"
             >
               <Search className="w-5 h-5" />
             </button>
@@ -127,8 +122,8 @@ export function Header() {
             {/* Wishlist Link */}
             <Link
               href="/account/wishlist"
-              aria-label="Wishlist"
-              className="p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors relative"
+              aria-label="Danh sách yêu thích"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors relative"
             >
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && (
@@ -141,8 +136,8 @@ export function Header() {
             {/* User Account */}
             <Link
               href={isAuthenticated ? '/account/profile' : '/login'}
-              aria-label="Account profile"
-              className="p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors flex items-center gap-1.5"
+              aria-label="Hồ sơ tài khoản"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors flex items-center gap-1.5"
             >
               <User className="w-5 h-5" />
               {isAuthenticated && (
@@ -155,8 +150,8 @@ export function Header() {
             {/* Cart Drawer Trigger */}
             <button
               onClick={openDrawer}
-              aria-label="Shopping bag"
-              className="p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors relative"
+              aria-label="Giỏ hàng"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors relative"
             >
               <ShoppingBag className="w-5 h-5" />
               {itemCount > 0 && (

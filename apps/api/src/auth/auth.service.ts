@@ -10,7 +10,21 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto, LoginDto, ChangePasswordDto } from './dto/auth.dto';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'crypto';
 import { Role, AuthTokens } from '@apexcore/types';
+
+interface RefreshTokenPayload {
+  sub: string;
+  jti: string;
+  tokenType: 'refresh';
+}
+
+interface StoredSession {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
 
 @Injectable()
 export class AuthService {
@@ -89,15 +103,42 @@ export class AuthService {
   }
 
   async refreshToken(token: string): Promise<AuthTokens> {
-    let payload: any;
+    let payload: RefreshTokenPayload;
     try {
-      payload = this.jwtService.verify(token, {
-        secret:
-          this.configService.get<string>('JWT_REFRESH_SECRET') ||
-          'apexcore_super_secret_refresh_jwt_key_2026',
+      payload = this.jwtService.verify<RefreshTokenPayload>(token, {
+        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+        algorithms: ['HS256'],
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    if (!payload.sub || !payload.jti || payload.tokenType !== 'refresh') {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const storedToken = await this.prisma.refreshToken.findUnique({
+      where: { id: payload.jti },
+    });
+    const tokenMatches = storedToken
+      ? await bcrypt.compare(token, storedToken.tokenHash)
+      : false;
+
+    if (
+      !storedToken ||
+      !tokenMatches ||
+      storedToken.userId !== payload.sub ||
+      storedToken.expiresAt <= new Date()
+    ) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    if (storedToken.isRevoked) {
+      await this.prisma.refreshToken.updateMany({
+        where: { userId: storedToken.userId, isRevoked: false },
+        data: { isRevoked: true },
+      });
+      throw new UnauthorizedException('Refresh token replay detected');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -119,17 +160,37 @@ export class AuthService {
       throw new UnauthorizedException('User account no longer active');
     }
 
-    // Refresh token rotation: delete existing tokens or revoke
-    await this.prisma.refreshToken.deleteMany({
-      where: { userId: user.id },
+    const replacement = await this.buildSession(user);
+
+    await this.prisma.$transaction(async (tx) => {
+      const rotation = await tx.refreshToken.updateMany({
+        where: {
+          id: storedToken.id,
+          userId: user.id,
+          isRevoked: false,
+          expiresAt: { gt: new Date() },
+        },
+        data: { isRevoked: true },
+      });
+
+      if (rotation.count !== 1) {
+        throw new UnauthorizedException('Invalid or expired refresh token');
+      }
+
+      await tx.refreshToken.create({ data: replacement.session });
     });
 
-    return this.generateTokens(user);
+    return replacement.tokens;
   }
 
-  async logout(userId: string): Promise<{ success: boolean }> {
-    await this.prisma.refreshToken.deleteMany({
-      where: { userId },
+  async logout(userId: string, sessionId?: string): Promise<{ success: boolean }> {
+    await this.prisma.refreshToken.updateMany({
+      where: {
+        userId,
+        isRevoked: false,
+        ...(sessionId ? { id: sessionId } : {}),
+      },
+      data: { isRevoked: true },
     });
     return { success: true };
   }
@@ -155,49 +216,72 @@ export class AuthService {
     });
 
     // Invalidate refresh tokens on password change
-    await this.prisma.refreshToken.deleteMany({
-      where: { userId },
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, isRevoked: false },
+      data: { isRevoked: true },
     });
 
     return { success: true };
   }
 
   private async generateTokens(user: any): Promise<AuthTokens> {
-    const payload = { sub: user.id, email: user.email, role: user.role };
-
-    const accessSecret =
-      this.configService.get<string>('JWT_ACCESS_SECRET') ||
-      'apexcore_super_secret_access_jwt_key_2026';
-    const refreshSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') ||
-      'apexcore_super_secret_refresh_jwt_key_2026';
-
-    const accessToken = this.jwtService.sign(payload, {
-      secret: accessSecret,
-      expiresIn: '15m',
-    });
-
-    const refreshToken = this.jwtService.sign(payload, {
-      secret: refreshSecret,
-      expiresIn: '7d',
-    });
-
-    const tokenHash = await bcrypt.hash(refreshToken, 8);
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
+    const session = await this.buildSession(user);
 
     await this.prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        tokenHash,
-        expiresAt,
-      },
+      data: session.session,
     });
 
+    return session.tokens;
+  }
+
+  private async buildSession(
+    user: any,
+  ): Promise<{ tokens: AuthTokens; session: StoredSession }> {
+    const sessionId = randomUUID();
+    const payload = { sub: user.id, email: user.email, role: user.role };
+    const accessSecret = this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+    const refreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
+    const accessExpiration = this.configService.getOrThrow<string>(
+      'JWT_ACCESS_EXPIRATION',
+    );
+    const refreshExpiration = this.configService.getOrThrow<string>(
+      'JWT_REFRESH_EXPIRATION',
+    );
+
+    const accessToken = this.jwtService.sign(
+      { ...payload, sid: sessionId, tokenType: 'access' },
+      {
+        secret: accessSecret,
+        expiresIn: accessExpiration as any,
+        algorithm: 'HS256',
+      },
+    );
+    const refreshToken = this.jwtService.sign(
+      { ...payload, jti: sessionId, tokenType: 'refresh' },
+      {
+        secret: refreshSecret,
+        expiresIn: refreshExpiration as any,
+        algorithm: 'HS256',
+      },
+    );
+    const decodedRefreshToken = this.jwtService.decode(refreshToken);
+
+    if (
+      !decodedRefreshToken ||
+      typeof decodedRefreshToken === 'string' ||
+      typeof decodedRefreshToken.exp !== 'number'
+    ) {
+      throw new Error('Could not determine refresh token expiration');
+    }
+
     return {
-      accessToken,
-      refreshToken,
-      user,
+      tokens: { accessToken, refreshToken, user },
+      session: {
+        id: sessionId,
+        userId: user.id,
+        tokenHash: await bcrypt.hash(refreshToken, 8),
+        expiresAt: new Date(decodedRefreshToken.exp * 1000),
+      },
     };
   }
 }

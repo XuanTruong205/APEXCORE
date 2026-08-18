@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { User, ShoppingBag, MapPin, Heart, ShieldCheck, LogOut, KeyRound } from 'lucide-react';
+import { User, ShoppingBag, MapPin, Heart, Bell, ShieldCheck, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../stores/use-auth-store';
 import { cn } from '../../lib/utils';
 
@@ -25,16 +25,17 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (isLoading || !isAuthenticated) {
     return (
       <div className="max-w-[1400px] mx-auto px-6 py-24 text-center text-xs text-foreground-muted">
-        Authenticating athlete profile...
+        Đang xác thực tài khoản...
       </div>
     );
   }
 
   const navLinks = [
-    { label: 'Profile Information', href: '/account/profile', icon: User },
-    { label: 'Order History', href: '/account/orders', icon: ShoppingBag },
-    { label: 'Shipping Addresses', href: '/account/addresses', icon: MapPin },
-    { label: 'Wishlist & Saved', href: '/account/wishlist', icon: Heart },
+    { label: 'Thông tin hồ sơ', href: '/account/profile', icon: User },
+    { label: 'Lịch sử đơn hàng', href: '/account/orders', icon: ShoppingBag },
+    { label: 'Địa chỉ giao hàng', href: '/account/addresses', icon: MapPin },
+    { label: 'Yêu thích & đã lưu', href: '/account/wishlist', icon: Heart },
+    { label: 'Thông báo', href: '/account/notifications', icon: Bell },
   ];
 
   return (
@@ -43,7 +44,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
       <div className="p-6 rounded-card bg-bg-secondary border border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-widest text-foreground-muted">
-            ATHLETE DASHBOARD
+            BẢNG ĐIỀU KHIỂN TÀI KHOẢN
           </span>
           <h1 className="text-xl sm:text-2xl font-black uppercase text-foreground">
             {user?.fullName}
@@ -56,7 +57,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             href="/admin/dashboard"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black text-white text-xs font-bold uppercase tracking-wider hover:bg-zinc-800 transition-colors shadow-sm"
           >
-            <ShieldCheck className="w-4 h-4" /> Admin Console
+            <ShieldCheck className="w-4 h-4" /> Trang quản trị
           </Link>
         )}
       </div>
@@ -92,7 +93,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             className="w-full flex items-center gap-3 px-4 py-3 rounded-btn text-xs font-bold uppercase tracking-wider text-status-error hover:bg-red-50 transition-colors mt-4"
           >
             <LogOut className="w-4 h-4" />
-            Sign Out
+            Đăng xuất
           </button>
         </aside>
 

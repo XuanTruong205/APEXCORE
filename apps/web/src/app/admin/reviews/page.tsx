@@ -28,7 +28,7 @@ export default function AdminReviewsPage() {
   const handleUpdateStatus = async (id: string, status: string) => {
     const res = await api.patch(`/reviews/admin/${id}/status`, { status });
     if (res.success) {
-      toast.success(`Review status updated to ${status}`);
+      toast.success(`Đã cập nhật trạng thái đánh giá thành ${status}`);
       loadReviews();
     }
   };
@@ -37,7 +37,7 @@ export default function AdminReviewsPage() {
     if (!confirm('Permanently delete this customer review?')) return;
     const res = await api.delete(`/reviews/admin/${id}`);
     if (res.success) {
-      toast.success('Review deleted');
+      toast.success('Đã xóa đánh giá');
       loadReviews();
     }
   };
@@ -46,7 +46,7 @@ export default function AdminReviewsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-          CUSTOMER REVIEWS & FEEDBACK
+          ĐÁNH GIÁ & PHẢN HỒI CỦA KHÁCH HÀNG
         </h1>
         <p className="text-xs text-foreground-muted">
           Moderate verified athlete reviews and quality ratings.
@@ -58,12 +58,12 @@ export default function AdminReviewsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
               <tr>
-                <th className="p-4">Product</th>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Rating</th>
-                <th className="p-4">Headline & Feedback</th>
-                <th className="p-4">Status</th>
-                <th className="p-4 text-right">Moderation Actions</th>
+                <th className="p-4">Sản phẩm</th>
+                <th className="p-4">Khách hàng</th>
+                <th className="p-4">Đánh giá</th>
+                <th className="p-4">Tiêu đề & phản hồi</th>
+                <th className="p-4">Trạng thái</th>
+                <th className="p-4 text-right">Thao tác kiểm duyệt</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -118,7 +118,7 @@ export default function AdminReviewsPage() {
                       onClick={() => handleDelete(r.id)}
                       className="text-status-error font-bold hover:underline ml-2"
                     >
-                      Delete
+                      Xóa
                     </button>
                   </td>
                 </tr>

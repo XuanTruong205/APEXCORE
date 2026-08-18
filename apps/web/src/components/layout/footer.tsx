@@ -2,58 +2,76 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { useTranslation } from '../../stores/use-language-store';
-import { LanguageSwitcher } from '../ui/language-switcher';
 import { toast } from 'sonner';
+import { api } from '../../lib/api-client';
 
 export function Footer() {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [newsletterError, setNewsletterError] = useState<string | null>(null);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
-      toast.error('Please enter a valid email address');
+      toast.error('Vui lòng nhập địa chỉ email hợp lệ');
       return;
     }
+
+    setIsSubmitting(true);
+    setNewsletterError(null);
+    const response = await api.post<{ email: string }>('/newsletter/subscribe', {
+      email: email.trim().toLowerCase(),
+      consent: true,
+    });
+    setIsSubmitting(false);
+
+    if (!response.success) {
+      const message = 'Đăng ký nhận bản tin đang tạm thời không khả dụng. Vui lòng thử lại sau.';
+      setNewsletterError(message);
+      toast.error(message);
+      return;
+    }
+
     setIsSubscribed(true);
-    toast.success(t('home.subscribeSuccess'));
+    toast.success('Đã lưu đăng ký. Bạn có thể hủy đăng ký bất cứ lúc nào.');
     setEmail('');
   };
 
   const footerLinks = {
     shop: [
-      { label: 'New Arrivals', href: '/products?isNew=true' },
-      { label: 'Men’s Footwear & Gear', href: '/products?gender=MEN' },
-      { label: 'Women’s Collection', href: '/products?gender=WOMEN' },
-      { label: 'Marathon Racers', href: '/products?sport=RUNNING' },
-      { label: 'Football Cleats', href: '/products?sport=FOOTBALL' },
-      { label: 'Sale & Promotions', href: '/products?sort=popular' },
+      { label: 'Hàng mới về', href: '/products?isNew=true' },
+      { label: 'Giày & phụ kiện nam', href: '/products?gender=MEN' },
+      { label: 'Bộ sưu tập nữ', href: '/products?gender=WOMEN' },
+      { label: 'Giày chạy marathon', href: '/products?sport=RUNNING' },
+      { label: 'Giày đinh bóng đá', href: '/products?sport=FOOTBALL' },
+      { label: 'Khuyến mãi', href: '/products?sort=popular' },
     ],
     sports: [
-      { label: 'Road & Trail Running', href: '/products?sport=RUNNING' },
-      { label: 'Football & Futsal', href: '/products?sport=FOOTBALL' },
-      { label: 'Basketball Performance', href: '/products?sport=BASKETBALL' },
-      { label: 'CrossFit & Gym Training', href: '/products?sport=TRAINING' },
-      { label: 'Streetwear & Lifestyle', href: '/products?sport=LIFESTYLE' },
-      { label: 'Athletic Equipment', href: '/products?category=accessories' },
+      { label: 'Chạy đường bằng & địa hình', href: '/products?sport=RUNNING' },
+      { label: 'Bóng đá & futsal', href: '/products?sport=FOOTBALL' },
+      { label: 'Bóng rổ hiệu năng cao', href: '/products?sport=BASKETBALL' },
+      { label: 'CrossFit & tập gym', href: '/products?sport=TRAINING' },
+      { label: 'Phong cách thường ngày & đường phố', href: '/products?sport=LIFESTYLE' },
+      { label: 'Phụ kiện thể thao', href: '/products?category=accessories' },
     ],
     help: [
-      { label: 'Order Status & Tracking', href: '/account/orders' },
-      { label: 'Shipping & Delivery', href: '/shipping' },
-      { label: 'Returns & Exchanges', href: '/returns' },
-      { label: 'Size & Fit Guides', href: '/size-guide' },
-      { label: 'Payment Options (COD/Card)', href: '/payments' },
-      { label: 'Contact Support', href: '/contact' },
+      { label: 'Trạng thái & theo dõi đơn hàng', href: '/account/orders' },
+      { label: 'Vận chuyển & giao hàng', href: '/shipping' },
+      { label: 'Đổi trả', href: '/returns' },
+      { label: 'Hướng dẫn chọn cỡ', href: '/size-guide' },
+      { label: 'Phương thức thanh toán (COD/thẻ)', href: '/payments' },
+      { label: 'Liên hệ hỗ trợ', href: '/contact' },
     ],
     company: [
-      { label: 'About APEXCORE', href: '/about' },
-      { label: 'Sustainability & Tech', href: '/sustainability' },
-      { label: 'Careers at APEXCORE', href: '/careers' },
-      { label: 'Terms of Service', href: '/terms' },
-      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Về APEXCORE', href: '/about' },
+      { label: 'Bền vững & công nghệ', href: '/sustainability' },
+      { label: 'Cơ hội nghề nghiệp', href: '/careers' },
+      { label: 'Điều khoản dịch vụ', href: '/terms' },
+      { label: 'Chính sách riêng tư', href: '/privacy' },
     ],
   };
 
@@ -79,24 +97,39 @@ export function Footer() {
               {isSubscribed ? (
                 <div className="flex items-center gap-3 p-4 rounded-card bg-zinc-50 border border-green-200 text-status-success text-sm font-semibold">
                   <CheckCircle2 className="w-5 h-5 text-status-success flex-shrink-0" />
-                  <span>{t('home.subscribeSuccess')}</span>
+                  <span>Đã lưu đăng ký. Bạn có thể hủy đăng ký bất cứ lúc nào.</span>
                 </div>
               ) : (
-                <form onSubmit={handleSubscribe} className="flex gap-2 max-w-md">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email address..."
-                    className="flex-1 h-12 px-4 rounded-btn border border-border bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
-                  />
-                  <button
-                    type="submit"
-                    className="h-12 px-6 rounded-btn bg-black text-white font-bold text-xs uppercase tracking-wider hover:bg-zinc-800 transition-colors flex items-center gap-2"
-                  >
-                    {t('home.subscribe')} <ArrowRight className="w-4 h-4" />
-                  </button>
-                </form>
+                <div className="max-w-md">
+                  <form onSubmit={handleSubscribe} className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Nhập địa chỉ email..."
+                      aria-label="Địa chỉ email nhận bản tin"
+                      aria-describedby={newsletterError ? 'newsletter-error' : undefined}
+                      disabled={isSubmitting}
+                      className="h-12 min-w-0 flex-1 rounded-btn border border-border bg-surface px-4 text-sm text-foreground placeholder:text-foreground-muted focus:border-black focus:outline-none focus:ring-1 focus:ring-black disabled:opacity-60"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-btn bg-black px-6 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-zinc-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                      {isSubmitting ? 'Đang gửi' : t('home.subscribe')}
+                    </button>
+                  </form>
+                  {newsletterError && (
+                    <p id="newsletter-error" className="mt-2 text-xs font-medium text-status-error" role="alert">
+                      {newsletterError}
+                    </p>
+                  )}
+                  <p className="mt-2 text-[11px] leading-relaxed text-foreground-muted">
+                    Khi đăng ký, bạn đồng ý nhận các cập nhật tiếp thị. Bạn có thể hủy đăng ký bất cứ lúc nào.
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -114,16 +147,13 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-xs text-foreground-secondary leading-relaxed">
-              Engineered athletic footwear, apparel, and performance equipment crafted with precision for champions and daily athletes.
+              Giày, trang phục và dụng cụ thể thao hiệu năng cao được chế tác chính xác cho nhà vô địch lẫn người tập luyện mỗi ngày.
             </p>
-            <div className="pt-2 flex items-center gap-3">
-              <LanguageSwitcher variant="dropdown" />
-            </div>
           </div>
 
           {/* Shop */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Shop</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Mua sắm</h4>
             <ul className="space-y-2.5">
               {footerLinks.shop.map((link, idx) => (
                 <li key={idx}>
@@ -140,7 +170,7 @@ export function Footer() {
 
           {/* Sports */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Sports</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Thể thao</h4>
             <ul className="space-y-2.5">
               {footerLinks.sports.map((link, idx) => (
                 <li key={idx}>
@@ -157,7 +187,7 @@ export function Footer() {
 
           {/* Help */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Help & Support</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Trợ giúp & hỗ trợ</h4>
             <ul className="space-y-2.5">
               {footerLinks.help.map((link, idx) => (
                 <li key={idx}>
@@ -174,7 +204,7 @@ export function Footer() {
 
           {/* Company */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Company</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Công ty</h4>
             <ul className="space-y-2.5">
               {footerLinks.company.map((link, idx) => (
                 <li key={idx}>
@@ -193,17 +223,17 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-foreground-muted">
           <div>
-            © {new Date().getFullYear()} APEXCORE Commerce Inc. All rights reserved. Precision Sports Engineered.
+            © {new Date().getFullYear()} APEXCORE. Bảo lưu mọi quyền. Đồ thể thao được thiết kế chuẩn xác.
           </div>
           <div className="flex items-center gap-6">
             <Link href="/privacy" className="hover:text-black transition-colors">
-              Privacy Notice
+              Thông báo riêng tư
             </Link>
             <Link href="/terms" className="hover:text-black transition-colors">
-              Terms of Sale
+              Điều khoản bán hàng
             </Link>
             <Link href="/cookies" className="hover:text-black transition-colors">
-              Cookie Preferences
+              Tùy chọn cookie
             </Link>
           </div>
         </div>

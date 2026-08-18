@@ -25,6 +25,26 @@ export default function CartPage() {
   const [freeShipping, setFreeShipping] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+  const [pendingItemId, setPendingItemId] = useState<string | null>(null);
+
+  const handleQuantityChange = async (
+    itemId: string,
+    currentQuantity: number,
+    nextQuantity: number,
+    productName: string,
+  ) => {
+    setPendingItemId(itemId);
+    const response = nextQuantity < 1
+      ? await removeItem(itemId)
+      : await updateQuantity(itemId, nextQuantity);
+    setPendingItemId(null);
+
+    if (response.success) {
+      toast.success(nextQuantity < 1 ? `Đã xóa ${productName} khỏi giỏ hàng` : `Đã cập nhật số lượng ${productName}`);
+    } else {
+      toast.error(response.message || 'Không thể cập nhật giỏ hàng');
+    }
+  };
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,9 +61,9 @@ export default function CartPage() {
         setDiscountAmount(res.data.discountAmount);
         setFreeShipping(res.data.freeShipping);
         setAppliedCoupon(res.data.code);
-        toast.success(res.data.message || `Coupon '${res.data.code}' applied!`);
+        toast.success(res.data.message || `Đã áp dụng mã giảm giá '${res.data.code}'!`);
       } else {
-        toast.error(res.message || 'Invalid coupon code');
+        toast.error(res.message || 'Mã giảm giá không hợp lệ');
       }
     } finally {
       setIsValidatingCoupon(false);
@@ -83,7 +103,7 @@ export default function CartPage() {
           {t('cart.shoppingBag')} ({items.length})
         </h1>
         <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted mt-1">
-          Review your items and proceed to checkout
+          Kiểm tra sản phẩm của bạn và tiếp tục thanh toán
         </p>
       </div>
 
@@ -127,7 +147,7 @@ export default function CartPage() {
                           {item.variant.product.name}
                         </Link>
                         <p className="text-xs text-foreground-secondary mt-1">
-                          Color: {item.variant.color.name} | Size: {item.variant.size.name}
+                          Màu: {item.variant.color.name} | Cỡ: {item.variant.size.name}
                         </p>
                       </div>
 
@@ -137,7 +157,7 @@ export default function CartPage() {
                         </span>
                         {item.quantity > 1 && (
                           <span className="text-xs text-foreground-muted block mt-0.5">
-                            {formatVND(unitPrice)} each
+                            {formatVND(unitPrice)} / sản phẩm
                           </span>
                         )}
                       </div>
@@ -148,12 +168,10 @@ export default function CartPage() {
                     {/* Quantity controls */}
                     <div className="flex items-center border border-border rounded-btn bg-surface">
                       <button
-                        onClick={() =>
-                          item.quantity > 1
-                            ? updateQuantity(item.id, item.quantity - 1)
-                            : removeItem(item.id)
-                        }
-                        className="w-8 h-8 flex items-center justify-center hover:bg-bg-soft text-foreground"
+                        onClick={() => handleQuantityChange(item.id, item.quantity, item.quantity - 1, item.variant.product.name)}
+                        disabled={pendingItemId === item.id}
+                        aria-label={`Giảm số lượng ${item.variant.product.name}`}
+                        className="w-8 h-8 flex items-center justify-center hover:bg-bg-soft text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -161,16 +179,19 @@ export default function CartPage() {
                         {item.quantity}
                       </span>
                       <button
-                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        className="w-8 h-8 flex items-center justify-center hover:bg-bg-soft text-foreground"
+                        onClick={() => handleQuantityChange(item.id, item.quantity, item.quantity + 1, item.variant.product.name)}
+                        disabled={pendingItemId === item.id}
+                        aria-label={`Tăng số lượng ${item.variant.product.name}`}
+                        className="w-8 h-8 flex items-center justify-center hover:bg-bg-soft text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
                     <button
-                      onClick={() => removeItem(item.id)}
-                      className="text-xs font-bold text-foreground-muted hover:text-status-error flex items-center gap-1 transition-colors"
+                      onClick={() => handleQuantityChange(item.id, item.quantity, 0, item.variant.product.name)}
+                      disabled={pendingItemId === item.id}
+                      className="text-xs font-bold text-foreground-muted hover:text-status-error flex items-center gap-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" /> {t('cart.remove')}
                     </button>
@@ -198,7 +219,7 @@ export default function CartPage() {
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. WELCOME10"
+                  placeholder="Ví dụ: WELCOME10"
                   className="flex-1 h-10 px-3 rounded-btn border border-border bg-surface text-xs font-semibold uppercase focus:outline-none focus:border-black"
                 />
                 <Button
@@ -213,7 +234,7 @@ export default function CartPage() {
               </div>
               {appliedCoupon && (
                 <div className="flex items-center gap-1.5 text-xs text-status-success font-semibold mt-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Coupon &apos;{appliedCoupon}&apos; active
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Mã giảm giá &apos;{appliedCoupon}&apos; đang áp dụng
                 </div>
               )}
             </form>

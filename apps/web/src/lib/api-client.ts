@@ -2,6 +2,25 @@ import { ApiResponse } from '@apexcore/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
+const MESSAGE_TRANSLATIONS: Record<string, string> = {
+  Success: 'Thành công',
+  'Invalid email or password': 'Email hoặc mật khẩu không đúng',
+  'Account has been disabled': 'Tài khoản đã bị vô hiệu hóa',
+  'Email is already registered': 'Địa chỉ email này đã được đăng ký',
+  'Invalid or expired refresh token': 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+  'Refresh token replay detected': 'Phiên đăng nhập không còn hợp lệ, vui lòng đăng nhập lại',
+  'User not found': 'Không tìm thấy tài khoản',
+  'Current password is incorrect': 'Mật khẩu hiện tại không đúng',
+  'Password must be at least 6 characters': 'Mật khẩu phải có ít nhất 6 ký tự',
+  'Network request failed': 'Không thể kết nối đến máy chủ. Vui lòng thử lại.',
+  'Failed to fetch': 'Không thể kết nối đến máy chủ. Vui lòng thử lại.',
+};
+
+export function getUserFriendlyMessage(message?: unknown, fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.') {
+  if (typeof message !== 'string' || !message.trim()) return fallback;
+  return MESSAGE_TRANSLATIONS[message] || message;
+}
+
 class ApiClient {
   private getAccessToken(): string | null {
     if (typeof window === 'undefined') return null;
@@ -67,14 +86,17 @@ class ApiClient {
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || `Request failed with status ${response.status}`);
+        throw new Error(getUserFriendlyMessage(data.message, `Yêu cầu không thành công (mã ${response.status})`));
       }
 
-      return data;
+      return {
+        ...data,
+        message: getUserFriendlyMessage(data.message, 'Thành công'),
+      };
     } catch (error: any) {
       return {
         success: false,
-        message: error.message || 'Network request failed',
+        message: getUserFriendlyMessage(error?.message, 'Không thể kết nối đến máy chủ. Vui lòng thử lại.'),
       };
     }
   }

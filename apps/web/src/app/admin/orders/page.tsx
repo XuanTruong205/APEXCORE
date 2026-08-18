@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { ShoppingBag, Search, Edit3, CheckCircle2, Truck, XCircle, ArrowRight } from 'lucide-react';
 import { api } from '../../../lib/api-client';
@@ -22,7 +22,7 @@ export default function AdminOrdersPage() {
   const [statusNote, setStatusNote] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
 
-  async function loadOrders() {
+  const loadOrders = useCallback(async () => {
     setIsLoading(true);
     const query = statusFilter !== 'ALL' ? `?status=${statusFilter}` : '';
     const res = await api.get<any>(`/orders/admin/all${query}`);
@@ -30,11 +30,11 @@ export default function AdminOrdersPage() {
       setOrders(res.data);
     }
     setIsLoading(false);
-  }
+  }, [statusFilter]);
 
   useEffect(() => {
     loadOrders();
-  }, [statusFilter]);
+  }, [loadOrders]);
 
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,12 +48,12 @@ export default function AdminOrdersPage() {
       });
 
       if (res.success) {
-        toast.success(`Order #${selectedOrder.orderNumber} status changed to ${newStatus}`);
+        toast.success(`Đơn #${selectedOrder.orderNumber} đã chuyển sang trạng thái ${newStatus}`);
         setSelectedOrder(null);
         setStatusNote('');
         loadOrders();
       } else {
-        toast.error(res.message || 'Invalid state transition');
+        toast.error(res.message || 'Chuyển trạng thái không hợp lệ');
       }
     } finally {
       setIsUpdating(false);
@@ -91,10 +91,10 @@ export default function AdminOrdersPage() {
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-            ORDER FULFILLMENT & SHIPMENTS
+            XỬ LÝ ĐƠN HÀNG & GIAO VẬN
           </h1>
           <p className="text-xs text-foreground-muted">
-            Manage dispatch workflow, state machines, and carrier tracking.
+            Quản lý luồng gửi hàng, trạng thái đơn và theo dõi đơn vị vận chuyển.
           </p>
         </div>
       </div>
@@ -125,7 +125,7 @@ export default function AdminOrdersPage() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by order number #APX-..., customer name, or email..."
+            placeholder="Tìm theo mã đơn #APX-..., tên khách hàng hoặc email..."
             className="w-full text-xs font-medium bg-transparent focus:outline-none text-foreground placeholder:text-foreground-muted"
           />
         </div>
@@ -137,12 +137,12 @@ export default function AdminOrdersPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
               <tr>
-                <th className="p-4">Order #</th>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Items / Total</th>
-                <th className="p-4">Payment</th>
-                <th className="p-4">Fulfillment Status</th>
-                <th className="p-4 text-right">Actions</th>
+                <th className="p-4">Mã đơn</th>
+                <th className="p-4">Khách hàng</th>
+                <th className="p-4">Sản phẩm / Tổng tiền</th>
+                <th className="p-4">Thanh toán</th>
+                <th className="p-4">Trạng thái xử lý</th>
+                <th className="p-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -200,7 +200,7 @@ export default function AdminOrdersPage() {
                           }}
                           className="px-3 py-1.5 rounded-btn bg-black text-white hover:bg-zinc-800 text-[11px] font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1"
                         >
-                          <Edit3 className="w-3 h-3" /> Update Status
+                          <Edit3 className="w-3 h-3" /> Cập nhật trạng thái
                         </button>
                       ) : (
                         <span className="text-[11px] font-semibold text-foreground-muted">
@@ -252,14 +252,14 @@ export default function AdminOrdersPage() {
                   type="text"
                   value={statusNote}
                   onChange={(e) => setStatusNote(e.target.value)}
-                  placeholder="e.g. Dispatched with courier tracking"
+                  placeholder="Ví dụ: Đã gửi kèm mã theo dõi của đơn vị vận chuyển"
                   className="w-full h-11 px-3 rounded-input border border-border bg-surface font-medium"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setSelectedOrder(null)}>
-                  Cancel
+                  Hủy
                 </Button>
                 <Button type="submit" isLoading={isUpdating}>
                   Confirm Transition

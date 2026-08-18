@@ -44,11 +44,11 @@ export default function AdminInventoryPage() {
       });
 
       if (res.success) {
-        toast.success(`Stock adjusted for SKU ${selectedVariant.sku}`);
+        toast.success(`Đã điều chỉnh tồn kho cho SKU ${selectedVariant.sku}`);
         setSelectedVariant(null);
         loadInventory();
       } else {
-        toast.error(res.message || 'Failed to adjust stock');
+        toast.error(res.message || 'Không thể điều chỉnh tồn kho');
       }
     } finally {
       setIsAdjusting(false);
@@ -66,7 +66,7 @@ export default function AdminInventoryPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-            INVENTORY AUDIT & STOCK CONTROL
+            KIỂM KÊ & KIỂM SOÁT TỒN KHO
           </h1>
           <p className="text-xs text-foreground-muted">
             Track variant SKUs, reserved orders, and restock logs.
@@ -81,7 +81,7 @@ export default function AdminInventoryPage() {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search by SKU or product name..."
+          placeholder="Tìm theo SKU hoặc tên sản phẩm..."
           className="w-full text-xs font-medium bg-transparent focus:outline-none text-foreground placeholder:text-foreground-muted"
         />
       </div>
@@ -92,13 +92,13 @@ export default function AdminInventoryPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
               <tr>
-                <th className="p-4">SKU / Identifier</th>
-                <th className="p-4">Product Name</th>
-                <th className="p-4">Specification</th>
-                <th className="p-4">Total Stock</th>
-                <th className="p-4">Reserved</th>
-                <th className="p-4">Available</th>
-                <th className="p-4 text-right">Stock Action</th>
+                <th className="p-4">SKU / Mã định danh</th>
+                <th className="p-4">Tên sản phẩm</th>
+                <th className="p-4">Thông số</th>
+                <th className="p-4">Tổng tồn kho</th>
+                <th className="p-4">Đã giữ</th>
+                <th className="p-4">Khả dụng</th>
+                <th className="p-4 text-right">Thao tác kho</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -183,19 +183,19 @@ export default function AdminInventoryPage() {
                   onChange={(e) => setAdjustReason(e.target.value)}
                   className="w-full h-11 px-3 rounded-input border border-border bg-surface font-bold"
                 >
-                  <option value="RESTOCK">Supplier Restock Shipment</option>
-                  <option value="INVENTORY_COUNT">Physical Inventory Audit Adjustment</option>
-                  <option value="DAMAGED">Damaged / Defective Stock Write-off</option>
-                  <option value="RETURN">Customer Return Restock</option>
+                  <option value="RESTOCK">Nhập hàng từ nhà cung cấp</option>
+                  <option value="INVENTORY_COUNT">Điều chỉnh kiểm kê thực tế</option>
+                  <option value="DAMAGED">Xuất hủy hàng hư hỏng / lỗi</option>
+                  <option value="RETURN">Nhập lại hàng đổi trả từ khách</option>
                 </select>
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setSelectedVariant(null)}>
-                  Cancel
+                  Hủy
                 </Button>
                 <Button type="submit" isLoading={isAdjusting}>
-                  Save Adjustment
+                  Lưu điều chỉnh
                 </Button>
               </div>
             </form>

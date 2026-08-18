@@ -34,9 +34,9 @@ export default function ProfilePage() {
       const res = await api.patch<any>('/users/me', { fullName, phone });
       if (res.success && res.data) {
         updateUser(res.data);
-        toast.success('Profile information updated successfully!');
+        toast.success('Cập nhật thông tin hồ sơ thành công!');
       } else {
-        toast.error(res.message || 'Failed to update profile');
+        toast.error(res.message || 'Không thể cập nhật hồ sơ');
       }
     } finally {
       setIsUpdatingProfile(false);
@@ -46,7 +46,7 @@ export default function ProfilePage() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+      toast.error('Mật khẩu mới phải có ít nhất 6 ký tự');
       return;
     }
 
@@ -58,11 +58,11 @@ export default function ProfilePage() {
       });
 
       if (res.success) {
-        toast.success('Password changed successfully!');
+        toast.success('Đổi mật khẩu thành công!');
         setCurrentPassword('');
         setNewPassword('');
       } else {
-        toast.error(res.message || 'Incorrect current password');
+        toast.error(res.message || 'Mật khẩu hiện tại không đúng');
       }
     } finally {
       setIsChangingPassword(false);
@@ -75,30 +75,30 @@ export default function ProfilePage() {
       <section className="p-6 rounded-card border border-border bg-surface space-y-6">
         <div>
           <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-            Personal Details
+            Thông tin cá nhân
           </h2>
           <p className="text-xs text-foreground-muted">
-            Manage your athlete identity and communication preferences.
+            Quản lý thông tin tài khoản và tùy chọn liên hệ của bạn.
           </p>
         </div>
 
         <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-lg">
           <Input
-            label="Email Address"
+            label="Địa chỉ email"
             disabled
             value={user?.email || ''}
-            helperText="Your email is your unique login credential"
+            helperText="Email là thông tin đăng nhập duy nhất của bạn"
           />
 
           <Input
-            label="Full Name"
+            label="Họ và tên"
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
 
           <Input
-            label="Phone Number"
+            label="Số điện thoại"
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -106,7 +106,7 @@ export default function ProfilePage() {
           />
 
           <Button type="submit" isLoading={isUpdatingProfile} size="md">
-            Save Profile Changes
+            Lưu thay đổi hồ sơ
           </Button>
         </form>
       </section>
@@ -115,16 +115,16 @@ export default function ProfilePage() {
       <section className="p-6 rounded-card border border-border bg-surface space-y-6">
         <div>
           <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-            Account Security
+            Bảo mật tài khoản
           </h2>
           <p className="text-xs text-foreground-muted">
-            Update your password to keep your orders and account safe.
+            Cập nhật mật khẩu để giữ an toàn cho đơn hàng và tài khoản.
           </p>
         </div>
 
         <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg">
           <Input
-            label="Current Password"
+            label="Mật khẩu hiện tại"
             type="password"
             required
             value={currentPassword}
@@ -132,16 +132,16 @@ export default function ProfilePage() {
           />
 
           <Input
-            label="New Password"
+            label="Mật khẩu mới"
             type="password"
             required
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Minimum 6 characters"
+            placeholder="Tối thiểu 6 ký tự"
           />
 
           <Button type="submit" variant="outline" isLoading={isChangingPassword} size="md">
-            Update Password
+            Cập nhật mật khẩu
           </Button>
         </form>
       </section>

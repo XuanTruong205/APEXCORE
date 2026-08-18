@@ -3,25 +3,74 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValidateCouponDto, CreateCouponDto } from './dto/coupon.dto';
-import { CouponType, CouponValidationResult } from '@apexcore/types';
+import { CouponType, CouponValidationResult, ShippingMethod } from '@apexcore/types';
+import { Prisma } from '@prisma/client';
+import { PricingService } from '../pricing/pricing.service';
+
+type CouponClient = Pick<Prisma.TransactionClient, 'coupon' | 'couponUsage'>;
 
 @Injectable()
 export class CouponsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly pricing: PricingService;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() pricing?: PricingService,
+  ) {
+    this.pricing = pricing ?? new PricingService();
+  }
 
   async validateCoupon(
     userId: string,
     dto: ValidateCouponDto,
   ): Promise<CouponValidationResult> {
-    const coupon = await this.prisma.coupon.findUnique({
-      where: { code: dto.code.toUpperCase() },
+    const coupon = await this.resolveForCheckout(
+      userId,
+      dto.code,
+      dto.orderSubtotal,
+      this.prisma,
+    );
+
+    const quote = this.pricing.quote({
+      lines: [{ unitPrice: dto.orderSubtotal, quantity: 1 }],
+      shippingMethod: ShippingMethod.STANDARD,
+      coupon: {
+        type: coupon.type as CouponType,
+        value: coupon.value,
+        maximumDiscount: coupon.maximumDiscount,
+      },
+    });
+
+    return {
+      valid: true,
+      code: coupon.code,
+      type: coupon.type as CouponType,
+      discountAmount: quote.discount,
+      freeShipping: quote.freeShipping && coupon.type === CouponType.FREE_SHIPPING,
+      message: `Coupon '${coupon.code}' applied successfully!`,
+    };
+  }
+
+  async resolveForCheckout(
+    userId: string,
+    code: string,
+    orderSubtotal: number,
+    client: CouponClient,
+  ) {
+    if (!Number.isSafeInteger(orderSubtotal) || orderSubtotal < 0) {
+      throw new BadRequestException('Order subtotal must be a non-negative integer amount');
+    }
+
+    const coupon = await client.coupon.findUnique({
+      where: { code: code.toUpperCase() },
     });
 
     if (!coupon || !coupon.active) {
-      throw new NotFoundException(`Coupon '${dto.code}' is invalid or expired`);
+      throw new NotFoundException(`Coupon '${code}' is invalid or expired`);
     }
 
     const now = new Date();
@@ -37,14 +86,14 @@ export class CouponsService {
       throw new BadRequestException('Coupon usage limit has been reached');
     }
 
-    if (coupon.minimumOrder && dto.orderSubtotal < coupon.minimumOrder) {
+    if (coupon.minimumOrder && orderSubtotal < coupon.minimumOrder) {
       throw new BadRequestException(
         `Minimum order value of ${coupon.minimumOrder.toLocaleString('vi-VN')}đ required for this coupon`,
       );
     }
 
     // Check user usage limit
-    const userUsages = await this.prisma.couponUsage.count({
+    const userUsages = await client.couponUsage.count({
       where: {
         couponId: coupon.id,
         userId,
@@ -55,29 +104,23 @@ export class CouponsService {
       throw new BadRequestException('You have reached the usage limit for this coupon');
     }
 
-    let discountAmount = 0;
-    let freeShipping = false;
+    return coupon;
+  }
 
-    if (coupon.type === CouponType.PERCENTAGE) {
-      discountAmount = (dto.orderSubtotal * coupon.value) / 100;
-      if (coupon.maximumDiscount && discountAmount > coupon.maximumDiscount) {
-        discountAmount = coupon.maximumDiscount;
-      }
-    } else if (coupon.type === CouponType.FIXED_AMOUNT) {
-      discountAmount = Math.min(coupon.value, dto.orderSubtotal);
-    } else if (coupon.type === CouponType.FREE_SHIPPING) {
-      freeShipping = true;
-      discountAmount = 30000; // Standard shipping fee offset
-    }
-
-    return {
-      valid: true,
-      code: coupon.code,
-      type: coupon.type as CouponType,
-      discountAmount,
-      freeShipping,
-      message: `Coupon '${coupon.code}' applied successfully!`,
-    };
+  async consume(
+    tx: Prisma.TransactionClient,
+    couponId: string,
+    userId: string,
+    orderId: string,
+    discountAmount: number,
+  ): Promise<void> {
+    await tx.coupon.update({
+      where: { id: couponId },
+      data: { usedCount: { increment: 1 } },
+    });
+    await tx.couponUsage.create({
+      data: { couponId, userId, orderId, discountAmount },
+    });
   }
 
   async findAll() {

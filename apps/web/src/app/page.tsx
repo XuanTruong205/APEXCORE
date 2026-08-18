@@ -22,44 +22,53 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function loadHomeData() {
       setIsLoading(true);
       try {
         const [newRes, bestRes, catRes, brandRes] = await Promise.all([
-          api.get<Product[]>('/products?isNew=true&limit=8'),
-          api.get<Product[]>('/products?sort=rating&limit=4'),
-          api.get<Category[]>('/categories'),
-          api.get<Brand[]>('/brands'),
+          api.get<Product[]>('/products?isNew=true&limit=8', { signal: controller.signal }),
+          api.get<Product[]>('/products?sort=rating&limit=4', { signal: controller.signal }),
+          api.get<Category[]>('/categories', { signal: controller.signal }),
+          api.get<Brand[]>('/brands', { signal: controller.signal }),
         ]);
 
+        if (controller.signal.aborted) return;
         if (newRes.success && newRes.data) setNewArrivals(newRes.data);
         if (bestRes.success && bestRes.data) setBestSellers(bestRes.data);
         if (catRes.success && catRes.data) setCategories(catRes.data);
         if (brandRes.success && brandRes.data) setBrands(brandRes.data);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }
     loadHomeData();
+    return () => controller.abort();
   }, []);
 
   // Fetch sport tab products
   useEffect(() => {
+    const controller = new AbortController();
+
     async function loadSportProducts() {
-      const res = await api.get<Product[]>(`/products?sport=${activeSportTab}&limit=4`);
-      if (res.success && res.data) {
+      const res = await api.get<Product[]>(`/products?sport=${activeSportTab}&limit=4`, {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted && res.success && res.data) {
         setSportProducts(res.data);
       }
     }
     loadSportProducts();
+    return () => controller.abort();
   }, [activeSportTab]);
 
   const sportTabs = [
-    { id: 'RUNNING', label: 'Running & Marathon' },
-    { id: 'FOOTBALL', label: 'Football' },
-    { id: 'BASKETBALL', label: 'Basketball' },
-    { id: 'TRAINING', label: 'Gym & Training' },
-    { id: 'LIFESTYLE', label: 'Lifestyle' },
+    { id: 'RUNNING', label: 'Chạy bộ & Marathon' },
+    { id: 'FOOTBALL', label: 'Bóng đá' },
+    { id: 'BASKETBALL', label: 'Bóng rổ' },
+    { id: 'TRAINING', label: 'Gym & tập luyện' },
+    { id: 'LIFESTYLE', label: 'Phong cách thường ngày' },
   ];
 
   return (
@@ -72,7 +81,7 @@ export default function HomePage() {
         <div className="absolute inset-0 z-0">
           <Image
             src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1800&q=90"
-            alt="APEXCORE Marathon Performance"
+            alt="Hiệu năng chạy marathon APEXCORE"
             fill
             priority
             className="object-cover object-center opacity-45 scale-100 transition-transform duration-1000 ease-out hover:scale-105"
@@ -84,28 +93,28 @@ export default function HomePage() {
         {/* Hero Content */}
         <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-12 py-24 w-full">
           <div className="max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-mono font-bold tracking-widest uppercase">
+            <div className="apex-reveal inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-sm font-mono font-bold tracking-widest uppercase">
               <Zap className="w-3.5 h-3.5 text-white fill-white" />
               {t('home.heroTag')}
             </div>
 
-            <h1 className="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.95] text-white">
+            <h1 className="apex-reveal apex-reveal-delay-1 text-5xl sm:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.95] text-white">
               {t('home.heroTitle1')} <br />
               <span className="text-zinc-400">{t('home.heroTitle2')}</span>
             </h1>
 
-            <p className="text-base sm:text-lg text-zinc-300 font-normal leading-relaxed max-w-lg">
+            <p className="apex-reveal apex-reveal-delay-2 text-lg sm:text-xl text-zinc-300 font-normal leading-relaxed max-w-lg">
               {t('home.heroDesc')}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-4">
+            <div className="apex-reveal apex-reveal-delay-3 flex flex-wrap items-center gap-4 pt-4">
               <Link href="/products?isNew=true">
-                <Button size="lg" className="bg-white text-black hover:bg-zinc-200 gap-2 text-xs uppercase tracking-wider font-bold">
+                <Button size="lg" className="bg-white text-black hover:bg-zinc-200 gap-2 text-sm uppercase tracking-wider font-bold">
                   {t('home.shopNewArrivals')} <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
               <Link href="/products">
-                <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:border-white text-xs uppercase tracking-wider font-bold">
+                <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:border-white text-sm uppercase tracking-wider font-bold">
                   {t('home.exploreCatalog')}
                 </Button>
               </Link>
@@ -140,7 +149,7 @@ export default function HomePage() {
             <Link
               key={category.id}
               href={`/products?category=${category.slug}`}
-              className="group relative rounded-card overflow-hidden bg-bg-secondary aspect-[3/4] flex flex-col justify-end p-4 border border-border transition-all duration-300 hover:shadow-card hover:-translate-y-1"
+              className="group apex-interactive-card relative rounded-card overflow-hidden bg-bg-secondary aspect-[3/4] flex flex-col justify-end p-4 border border-border"
             >
               {category.image && (
                 <Image
@@ -225,7 +234,7 @@ export default function HomePage() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveSportTab(tab.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                  className={`min-h-[44px] px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wider transition-all duration-200 ${
                     activeSportTab === tab.id
                       ? 'bg-black text-white shadow-sm'
                       : 'bg-surface text-foreground-secondary hover:text-black border border-border'
@@ -327,7 +336,7 @@ export default function HomePage() {
             <Link
               key={brand.id}
               href={`/products?brand=${brand.slug}`}
-              className="group p-6 rounded-card border border-border bg-surface hover:border-black transition-all duration-200 flex flex-col items-center justify-center text-center space-y-2 hover:shadow-subtle"
+              className="group apex-interactive-card p-6 rounded-card border border-border bg-surface hover:border-black flex flex-col items-center justify-center text-center space-y-2"
             >
               <span className="text-base font-black uppercase tracking-wider text-foreground group-hover:scale-105 transition-transform">
                 {brand.name}

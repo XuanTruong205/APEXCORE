@@ -2,10 +2,9 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { en } from '../locales/en';
 import { vi } from '../locales/vi';
 
-export type Language = 'vi' | 'en';
+export type Language = 'vi';
 
 interface LanguageState {
   language: Language;
@@ -16,13 +15,14 @@ interface LanguageState {
 export const useLanguageStore = create<LanguageState>()(
   persist(
     (set) => ({
-      language: 'vi', // Default to Vietnamese for local audience, switchable to English
-      setLanguage: (lang) => set({ language: lang }),
-      toggleLanguage: () =>
-        set((state) => ({ language: state.language === 'vi' ? 'en' : 'vi' })),
+      language: 'vi',
+      setLanguage: () => set({ language: 'vi' }),
+      toggleLanguage: () => set({ language: 'vi' }),
     }),
     {
       name: 'apexcore_language',
+      version: 2,
+      migrate: () => ({ language: 'vi' }),
     },
   ),
 );
@@ -32,7 +32,7 @@ export function useTranslation() {
   const setLanguage = useLanguageStore((s) => s.setLanguage);
   const toggleLanguage = useLanguageStore((s) => s.toggleLanguage);
 
-  const dict = language === 'vi' ? vi : en;
+  const dict = vi;
 
   const t = (keyPath: string, variables?: Record<string, string | number>): string => {
     const keys = keyPath.split('.');
@@ -67,6 +67,6 @@ export function useTranslation() {
     setLanguage,
     toggleLanguage,
     isVietnamese: language === 'vi',
-    isEnglish: language === 'en',
+    isEnglish: false,
   };
 }

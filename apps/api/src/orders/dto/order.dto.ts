@@ -3,7 +3,7 @@ import {
   IsArray,
   IsEnum,
   IsNotEmpty,
-  IsNumber,
+  IsInt,
   IsOptional,
   IsString,
   Min,
@@ -56,7 +56,7 @@ export class OrderItemInputDto {
   variantId: string;
 
   @ApiProperty({ example: 1 })
-  @IsNumber()
+  @IsInt()
   @Min(1)
   quantity: number;
 }
@@ -105,6 +105,16 @@ export class UpdateOrderStatusDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  @ApiPropertyOptional({ description: 'Required when moving an order to SHIPPING' })
+  @IsOptional()
+  @IsString()
+  trackingNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Required when moving an order to SHIPPING' })
+  @IsOptional()
+  @IsString()
+  carrier?: string;
 }
 
 export class CancelOrderDto {

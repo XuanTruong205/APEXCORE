@@ -27,28 +27,28 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
     MEN: {
       columns: [
         {
-          title: 'Footwear',
+          title: 'Giày',
           links: [
-            { label: 'All Men’s Shoes', href: '/products?gender=MEN' },
-            { label: 'Running & Marathon', href: '/products?gender=MEN&sport=RUNNING' },
-            { label: 'Football Cleats', href: '/products?gender=MEN&sport=FOOTBALL' },
-            { label: 'Basketball Shoes', href: '/products?gender=MEN&sport=BASKETBALL' },
-            { label: 'CrossFit & Gym Trainers', href: '/products?gender=MEN&sport=TRAINING' },
-            { label: 'Streetwear Sneakers', href: '/products?gender=MEN&sport=LIFESTYLE' },
+            { label: 'Tất cả giày nam', href: '/products?gender=MEN' },
+            { label: 'Chạy bộ & Marathon', href: '/products?gender=MEN&sport=RUNNING' },
+            { label: 'Giày đinh bóng đá', href: '/products?gender=MEN&sport=FOOTBALL' },
+            { label: 'Giày bóng rổ', href: '/products?gender=MEN&sport=BASKETBALL' },
+            { label: 'Giày CrossFit & gym', href: '/products?gender=MEN&sport=TRAINING' },
+            { label: 'Giày phong cách đường phố', href: '/products?gender=MEN&sport=LIFESTYLE' },
           ],
         },
         {
-          title: 'Apparel',
+          title: 'Trang phục',
           links: [
-            { label: 'Performance T-Shirts & Tops', href: '/products?gender=MEN' },
-            { label: 'Split Shorts & Training Tights', href: '/products?gender=MEN' },
-            { label: 'Heavyweight Hoodies', href: '/products?gender=MEN' },
-            { label: 'Compression Baselayers', href: '/products?gender=MEN' },
-            { label: 'Windbreakers & Tracksuits', href: '/products?gender=MEN' },
+            { label: 'Áo thun & áo tập hiệu năng cao', href: '/products?gender=MEN' },
+            { label: 'Quần chạy & quần bó tập luyện', href: '/products?gender=MEN' },
+            { label: 'Áo hoodie dày dặn', href: '/products?gender=MEN' },
+            { label: 'Lớp áo nén cơ', href: '/products?gender=MEN' },
+            { label: 'Áo khoác gió & bộ thể thao', href: '/products?gender=MEN' },
           ],
         },
         {
-          title: 'Shop by Brand',
+          title: 'Mua theo thương hiệu',
           links: [
             { label: 'Nike Performance', href: '/products?brand=nike' },
             { label: 'Adidas Innovation', href: '/products?brand=adidas' },
@@ -61,7 +61,7 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
       ],
       featuredBanner: {
         title: 'Apex Carbon Velocity Pro',
-        tag: 'NEW RELEASE DROP',
+        tag: 'SẢN PHẨM MỚI RA MẮT',
         image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80',
         href: '/products/apex-carbon-velocity-pro',
       },
@@ -69,37 +69,37 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
     WOMEN: {
       columns: [
         {
-          title: 'Footwear',
+          title: 'Giày',
           links: [
-            { label: 'All Women’s Shoes', href: '/products?gender=WOMEN' },
-            { label: 'Running & Marathon', href: '/products?gender=WOMEN&sport=RUNNING' },
-            { label: 'Gym & Studio Trainers', href: '/products?gender=WOMEN&sport=TRAINING' },
-            { label: 'Lifestyle Sneakers', href: '/products?gender=WOMEN&sport=LIFESTYLE' },
-            { label: 'Trail & Hiking Shoes', href: '/products?gender=WOMEN' },
+            { label: 'Tất cả giày nữ', href: '/products?gender=WOMEN' },
+            { label: 'Chạy bộ & Marathon', href: '/products?gender=WOMEN&sport=RUNNING' },
+            { label: 'Giày gym & studio', href: '/products?gender=WOMEN&sport=TRAINING' },
+            { label: 'Giày phong cách thường ngày', href: '/products?gender=WOMEN&sport=LIFESTYLE' },
+            { label: 'Giày chạy địa hình & leo núi', href: '/products?gender=WOMEN' },
           ],
         },
         {
-          title: 'Apparel',
+          title: 'Trang phục',
           links: [
-            { label: 'Sculpt High-Waist Leggings', href: '/products?gender=WOMEN' },
-            { label: 'Seamless Sports Bras', href: '/products?gender=WOMEN' },
-            { label: 'Oversized Cropped Hoodies', href: '/products?gender=WOMEN' },
-            { label: 'Breathable Running Tanks', href: '/products?gender=WOMEN' },
-            { label: 'Training Shorts & Biker Sets', href: '/products?gender=WOMEN' },
+            { label: 'Quần legging cạp cao Sculpt', href: '/products?gender=WOMEN' },
+            { label: 'Áo ngực thể thao không đường may', href: '/products?gender=WOMEN' },
+            { label: 'Áo hoodie lửng dáng rộng', href: '/products?gender=WOMEN' },
+            { label: 'Áo chạy thoáng khí', href: '/products?gender=WOMEN' },
+            { label: 'Quần tập & bộ đạp xe', href: '/products?gender=WOMEN' },
           ],
         },
         {
-          title: 'Featured Collections',
+          title: 'Bộ sưu tập nổi bật',
           links: [
-            { label: 'Apex Sculpt & Contour Collection', href: '/products?gender=WOMEN' },
-            { label: 'Marathon Ready Packs', href: '/products?gender=WOMEN&sport=RUNNING' },
-            { label: 'Neutral Monochrome Essentials', href: '/products?gender=WOMEN' },
+            { label: 'Bộ sưu tập Apex Sculpt & Contour', href: '/products?gender=WOMEN' },
+            { label: 'Gói trang bị sẵn sàng marathon', href: '/products?gender=WOMEN&sport=RUNNING' },
+            { label: 'Thiết yếu đơn sắc trung tính', href: '/products?gender=WOMEN' },
           ],
         },
       ],
       featuredBanner: {
         title: 'CoreSeamless Studio Series',
-        tag: 'PREMIUM FITNESS',
+        tag: 'THỂ HÌNH CAO CẤP',
         image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&q=80',
         href: '/products/apex-sculpthigh-compression-leggings',
       },
@@ -107,26 +107,26 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
     SHOES: {
       columns: [
         {
-          title: 'By Sport',
+          title: 'Theo môn thể thao',
           links: [
-            { label: 'Marathon & Road Running', href: '/products?sport=RUNNING' },
-            { label: 'Firm Ground Football Cleats', href: '/products?sport=FOOTBALL' },
-            { label: 'Court Pro Basketball', href: '/products?sport=BASKETBALL' },
-            { label: 'CrossFit & Gym Stability', href: '/products?sport=TRAINING' },
-            { label: 'Classic Streetwear Sneakers', href: '/products?sport=LIFESTYLE' },
+            { label: 'Marathon & chạy đường bằng', href: '/products?sport=RUNNING' },
+            { label: 'Giày đinh bóng đá sân cỏ tự nhiên', href: '/products?sport=FOOTBALL' },
+            { label: 'Giày bóng rổ sân đấu', href: '/products?sport=BASKETBALL' },
+            { label: 'Ổn định cho CrossFit & gym', href: '/products?sport=TRAINING' },
+            { label: 'Giày đường phố kinh điển', href: '/products?sport=LIFESTYLE' },
           ],
         },
         {
-          title: 'Trending Silhouettes',
+          title: 'Kiểu dáng thịnh hành',
           links: [
-            { label: 'Carbon Fiber Marathon Racers', href: '/products?sport=RUNNING' },
-            { label: 'Retro Heritage Trainers', href: '/products?sport=LIFESTYLE' },
-            { label: 'Fold-Over Tongue Football Boots', href: '/products?sport=FOOTBALL' },
-            { label: 'Max Cushion Long Run Daily', href: '/products?sport=RUNNING' },
+            { label: 'Giày marathon sợi carbon', href: '/products?sport=RUNNING' },
+            { label: 'Giày tập phong cách cổ điển', href: '/products?sport=LIFESTYLE' },
+            { label: 'Giày bóng đá lưỡi gà gập', href: '/products?sport=FOOTBALL' },
+            { label: 'Đệm tối đa chạy dài hằng ngày', href: '/products?sport=RUNNING' },
           ],
         },
         {
-          title: 'Iconic Models',
+          title: 'Mẫu biểu tượng',
           links: [
             { label: 'Adidas Adizero Prime X', href: '/products/adidas-adizero-prime-x-strung' },
             { label: 'Adidas Samba OG Leather', href: '/products/adidas-samba-og-core-leather' },
@@ -137,7 +137,7 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
       ],
       featuredBanner: {
         title: 'Adidas Predator Elite FT',
-        tag: 'BALL MASTERY',
+        tag: 'LÀM CHỦ TRÁI BÓNG',
         image: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=600&q=80',
         href: '/products/adidas-predator-elite-ft-firm-ground',
       },
@@ -145,33 +145,33 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
     SPORTS: {
       columns: [
         {
-          title: 'Running',
+          title: 'Chạy bộ',
           links: [
-            { label: 'Carbon Racing Shoes', href: '/products?sport=RUNNING' },
-            { label: 'AeroSwift Singlets & Split Shorts', href: '/products?sport=RUNNING' },
-            { label: 'Aerocool Running Caps', href: '/products?sport=RUNNING' },
+            { label: 'Giày đua tấm carbon', href: '/products?sport=RUNNING' },
+            { label: 'Áo ba lỗ & quần chạy AeroSwift', href: '/products?sport=RUNNING' },
+            { label: 'Mũ chạy Aerocool', href: '/products?sport=RUNNING' },
           ],
         },
         {
-          title: 'Football',
+          title: 'Bóng đá',
           links: [
-            { label: 'Gripknit FG Boots', href: '/products?sport=FOOTBALL' },
-            { label: 'Official Match Balls (FIFA Quality)', href: '/products?sport=FOOTBALL' },
-            { label: 'Carbon Shin Guards', href: '/products?sport=FOOTBALL' },
+            { label: 'Giày đinh sân cỏ Gripknit', href: '/products?sport=FOOTBALL' },
+            { label: 'Bóng thi đấu chính thức (chuẩn FIFA)', href: '/products?sport=FOOTBALL' },
+            { label: 'Bảo vệ ống đồng carbon', href: '/products?sport=FOOTBALL' },
           ],
         },
         {
-          title: 'Training & Basketball',
+          title: 'Tập luyện & bóng rổ',
           links: [
-            { label: 'High-Top Court Shoes', href: '/products?sport=BASKETBALL' },
-            { label: 'Metcon Strength Trainers', href: '/products?sport=TRAINING' },
-            { label: 'Pro Wrist Wraps & Gym Bags', href: '/products?sport=ACCESSORIES' },
+            { label: 'Giày bóng rổ cổ cao', href: '/products?sport=BASKETBALL' },
+            { label: 'Giày tập sức mạnh Metcon', href: '/products?sport=TRAINING' },
+            { label: 'Quấn cổ tay & túi gym chuyên dụng', href: '/products?sport=ACCESSORIES' },
           ],
         },
       ],
       featuredBanner: {
-        title: 'Engineered For Performance',
-        tag: 'SPORTS EXCELLENCE',
+        title: 'Thiết kế cho hiệu năng',
+        tag: 'XUẤT SẮC THỂ THAO',
         image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&q=80',
         href: '/products',
       },
@@ -233,7 +233,7 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
                   {current.featuredBanner.title}
                 </h5>
                 <div className="flex items-center gap-1 text-xs font-semibold text-white mt-2">
-                  Shop Now <ArrowRight className="w-3.5 h-3.5" />
+                  Mua ngay <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </div>
             </Link>

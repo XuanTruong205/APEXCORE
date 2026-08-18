@@ -11,6 +11,7 @@ import {
   Users,
   Tag,
   Star,
+  RotateCcw,
   ArrowLeft,
   ShieldCheck,
   LogOut,
@@ -35,19 +36,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (isLoading || !isAdmin) {
     return (
       <div className="max-w-[1400px] mx-auto px-6 py-24 text-center text-xs text-foreground-muted">
-        Verifying administrator credentials...
+        Đang xác minh thông tin quản trị viên...
       </div>
     );
   }
 
   const navItems = [
-    { label: 'Overview', href: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Products & Variants', href: '/admin/products', icon: Package },
-    { label: 'Inventory & Stock', href: '/admin/inventory', icon: Boxes },
-    { label: 'Orders & Shipments', href: '/admin/orders', icon: ShoppingBag },
-    { label: 'Customers', href: '/admin/customers', icon: Users },
-    { label: 'Discount Coupons', href: '/admin/coupons', icon: Tag },
-    { label: 'Reviews & Feedback', href: '/admin/reviews', icon: Star },
+    { label: 'Tổng quan', href: '/admin/dashboard', icon: LayoutDashboard },
+    { label: 'Sản phẩm & biến thể', href: '/admin/products', icon: Package },
+    { label: 'Tồn kho', href: '/admin/inventory', icon: Boxes },
+    { label: 'Đơn hàng & giao vận', href: '/admin/orders', icon: ShoppingBag },
+    { label: 'Đổi trả & hoàn tiền', href: '/admin/returns', icon: RotateCcw },
+    { label: 'Khách hàng', href: '/admin/customers', icon: Users },
+    { label: 'Mã giảm giá', href: '/admin/coupons', icon: Tag },
+    { label: 'Đánh giá & phản hồi', href: '/admin/reviews', icon: Star },
   ];
 
   return (
@@ -56,17 +58,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="h-14 bg-zinc-950 text-white px-6 flex items-center justify-between border-b border-zinc-800 sticky top-0 z-40">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Return to Store
+            <ArrowLeft className="w-4 h-4" /> Quay lại cửa hàng
           </Link>
           <span className="h-4 w-px bg-zinc-800" />
           <span className="font-mono font-bold text-xs uppercase tracking-widest text-zinc-300">
-            APEXCORE ENTERPRISE OPS
+            APEXCORE QUẢN TRỊ VẬN HÀNH
           </span>
         </div>
 
         <div className="flex items-center gap-4 text-xs">
           <span className="text-zinc-400">
-            Logged in as <strong className="text-white">{user?.fullName}</strong> ({user?.role})
+            Đăng nhập với <strong className="text-white">{user?.fullName}</strong> ({user?.role})
           </span>
           <button
             onClick={() => {
@@ -75,7 +77,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             }}
             className="text-status-error hover:underline flex items-center gap-1 font-bold"
           >
-            <LogOut className="w-3.5 h-3.5" /> Exit
+            <LogOut className="w-3.5 h-3.5" /> Thoát
           </button>
         </div>
       </header>
@@ -86,10 +88,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="p-4 rounded-card bg-surface border border-border mb-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase text-foreground">
               <ShieldCheck className="w-4 h-4 text-black" />
-              Management Center
+              Trung tâm quản trị
             </div>
             <p className="text-[11px] text-foreground-muted mt-1">
-              Store operations & inventory control
+              Vận hành cửa hàng & kiểm soát tồn kho
             </p>
           </div>
 

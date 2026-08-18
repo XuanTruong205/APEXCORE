@@ -8,23 +8,23 @@ import { Footer } from '../components/layout/footer';
 import { CartDrawer } from '../components/cart/cart-drawer';
 
 export const metadata: Metadata = {
-  title: 'APEXCORE | High-Performance Athletic Footwear & Apparel',
+  title: 'APEXCORE | Giày và trang phục thể thao hiệu năng cao',
   description:
-    'Experience the next level of performance. Engineered marathon shoes, firm ground football cleats, gym apparel, and athletic essentials.',
+    'Trải nghiệm hiệu năng vượt trội với giày chạy marathon, giày đinh bóng đá sân cỏ tự nhiên, trang phục gym và phụ kiện thể thao thiết yếu.',
   keywords: [
-    'sports e-commerce',
-    'running shoes',
-    'marathon shoes',
-    'football boots',
-    'basketball sneakers',
-    'gym wear',
+    'thương mại điện tử thể thao',
+    'giày chạy bộ',
+    'giày marathon',
+    'giày bóng đá',
+    'giày bóng rổ',
+    'trang phục gym',
     'apexcore',
   ],
   authors: [{ name: 'APEXCORE' }],
   openGraph: {
-    title: 'APEXCORE | High-Performance Athletic Footwear & Apparel',
+    title: 'APEXCORE | Giày và trang phục thể thao hiệu năng cao',
     description:
-      'Performance gear engineered for every move. Discover the latest drops in running, football, basketball, and training.',
+      'Trang bị hiệu năng cao cho mọi chuyển động. Khám phá sản phẩm mới nhất cho chạy bộ, bóng đá, bóng rổ và tập luyện.',
     url: 'https://apexcore.com',
     siteName: 'APEXCORE',
     type: 'website',
@@ -37,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="vi">
       <body className="min-h-screen flex flex-col antialiased selection:bg-black selection:text-white">
         <QueryProvider>
           <AuthProvider>

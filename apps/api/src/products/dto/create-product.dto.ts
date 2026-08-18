@@ -1,10 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   Min,
@@ -31,12 +31,12 @@ export class CreateVariantDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Min(0)
   priceOverride?: number;
 
   @ApiProperty({ default: 10 })
-  @IsNumber()
+  @IsInt()
   @Min(0)
   stock: number;
 }
@@ -59,7 +59,7 @@ export class CreateProductImageDto {
 
   @ApiPropertyOptional({ default: 0 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   displayOrder?: number;
 }
 
@@ -108,13 +108,13 @@ export class CreateProductDto {
   materials?: string;
 
   @ApiProperty({ example: 4500000 })
-  @IsNumber()
+  @IsInt()
   @Min(0)
   basePrice: number;
 
   @ApiPropertyOptional({ example: 3900000 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Min(0)
   salePrice?: number;
 
@@ -158,4 +158,4 @@ export class CreateProductDto {
   variants?: CreateVariantDto[];
 }
 
-export class UpdateProductDto extends CreateProductDto {}
+export class UpdateProductDto extends PartialType(CreateProductDto) {}

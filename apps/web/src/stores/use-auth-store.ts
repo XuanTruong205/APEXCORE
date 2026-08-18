@@ -8,8 +8,8 @@ interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
-  register: (data: { email: string; password: string; fullName: string; phone?: string }) => Promise<{ success: boolean; message?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: User }>;
+  register: (data: { email: string; password: string; fullName: string; phone?: string }) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   updateUser: (user: Partial<User>) => void;
@@ -40,10 +40,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isAdmin,
           isLoading: false,
         });
-        return { success: true };
+        return { success: true, user };
       }
       set({ isLoading: false });
-      return { success: false, message: res.message || 'Invalid email or password' };
+      return { success: false, message: res.message || 'Email hoặc mật khẩu không đúng' };
     } catch (err: any) {
       set({ isLoading: false });
       return { success: false, message: err.message };
@@ -68,10 +68,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isAdmin,
           isLoading: false,
         });
-        return { success: true };
+      return { success: true, user };
       }
       set({ isLoading: false });
-      return { success: false, message: res.message || 'Registration failed' };
+      return { success: false, message: res.message || 'Không thể tạo tài khoản' };
     } catch (err: any) {
       set({ isLoading: false });
       return { success: false, message: err.message };

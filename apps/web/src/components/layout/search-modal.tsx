@@ -20,18 +20,20 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const popularTags = [
-    'Marathon Carbon Shoes',
-    'Football FG Cleats',
-    'Basketball Shoes',
-    'Compression Tops',
-    'Oversized Gym Hoodies',
+    'Giày chạy marathon tấm carbon',
+    'Giày đinh bóng đá sân cỏ tự nhiên',
+    'Giày bóng rổ',
+    'Áo nén cơ',
+    'Áo hoodie rộng tập gym',
     'Nike',
     'Adidas',
   ];
 
   useEffect(() => {
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
+
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      focusTimer = setTimeout(() => inputRef.current?.focus(), 50);
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
@@ -39,11 +41,14 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
       setResults([]);
     }
     return () => {
+      if (focusTimer) clearTimeout(focusTimer);
       document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     if (!searchTerm.trim()) {
       setResults([]);
       setIsLoading(false);
@@ -53,16 +58,21 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const res = await api.get<Product[]>(`/products?search=${encodeURIComponent(searchTerm)}&limit=6`);
-        if (res.success && res.data) {
+        const res = await api.get<Product[]>(`/products?search=${encodeURIComponent(searchTerm)}&limit=6`, {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted && res.success && res.data) {
           setResults(res.data);
         }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [searchTerm]);
 
   if (!isOpen) return null;
@@ -85,13 +95,13 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search sports shoes, apparel, brands, or gear..."
+            placeholder="Tìm giày, trang phục, thương hiệu hoặc phụ kiện..."
             className="flex-1 text-base md:text-lg font-medium text-foreground bg-transparent placeholder:text-foreground-muted focus:outline-none"
           />
           {isLoading && <Loader2 className="w-5 h-5 text-foreground-muted animate-spin" />}
           <button
             onClick={onClose}
-            aria-label="Close search"
+            aria-label="Đóng tìm kiếm"
             className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-bg-soft text-foreground-secondary"
           >
             <X className="w-5 h-5" />
@@ -104,7 +114,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
             <div>
               <div className="flex justify-between items-center mb-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
-                  Products ({results.length})
+                  Sản phẩm ({results.length})
                 </span>
                 {results.length > 0 && (
                   <Link
@@ -112,7 +122,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     onClick={onClose}
                     className="text-xs font-semibold text-foreground hover:underline flex items-center gap-1"
                   >
-                    View all results <ArrowRight className="w-3.5 h-3.5" />
+                    Xem tất cả kết quả <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
               </div>
@@ -120,10 +130,10 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
               {results.length === 0 && !isLoading ? (
                 <div className="text-center py-10">
                   <p className="text-sm font-semibold text-foreground">
-                    No matching products found for &quot;{searchTerm}&quot;
+                    Không tìm thấy sản phẩm phù hợp với &quot;{searchTerm}&quot;
                   </p>
                   <p className="text-xs text-foreground-muted mt-1">
-                    Try searching for Nike, Adidas, Running, Football, or Cleats.
+                    Hãy thử tìm Nike, Adidas, chạy bộ, bóng đá hoặc giày đinh.
                   </p>
                 </div>
               ) : (
@@ -169,7 +179,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           ) : (
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-foreground-muted mb-3">
-                Trending Searches
+                Tìm kiếm thịnh hành
               </p>
               <div className="flex flex-wrap gap-2">
                 {popularTags.map((tag) => (

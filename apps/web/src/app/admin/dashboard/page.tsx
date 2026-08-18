@@ -48,27 +48,27 @@ export default function AdminDashboardPage() {
 
   const statCards = [
     {
-      title: 'Total Revenue',
+      title: 'Tổng doanh thu',
       value: formatVND(data.revenue),
       growth: `+${data.revenueGrowth}%`,
       icon: DollarSign,
     },
     {
-      title: 'Total Orders',
+      title: 'Tổng đơn hàng',
       value: data.totalOrders,
       growth: `+${data.ordersGrowth}%`,
       icon: ShoppingBag,
     },
     {
-      title: 'Active Customers',
+      title: 'Khách hàng đang hoạt động',
       value: data.totalCustomers,
       growth: `+${data.customersGrowth}%`,
       icon: Users,
     },
     {
-      title: 'Low Stock Alerts',
+      title: 'Cảnh báo sắp hết hàng',
       value: data.lowStockCount,
-      growth: 'Needs restock',
+      growth: 'Cần nhập thêm hàng',
       icon: AlertTriangle,
       isAlert: data.lowStockCount > 0,
     },
@@ -80,10 +80,10 @@ export default function AdminDashboardPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-          OPERATIONAL OVERVIEW
+          TỔNG QUAN VẬN HÀNH
         </h1>
         <p className="text-xs text-foreground-muted">
-          Real-time performance metrics and sales activity.
+          Chỉ số hiệu năng và hoạt động bán hàng theo thời gian thực.
         </p>
       </div>
 
@@ -122,12 +122,12 @@ export default function AdminDashboardPage() {
         <div className="flex justify-between items-center">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Sales Velocity (Last 14 Days)
+              Tốc độ bán hàng (14 ngày gần nhất)
             </h2>
-            <p className="text-[11px] text-foreground-muted">Daily settled revenue</p>
+            <p className="text-[11px] text-foreground-muted">Doanh thu quyết toán hằng ngày</p>
           </div>
           <span className="text-xs font-mono font-bold bg-bg-secondary px-2.5 py-1 rounded-full border border-border">
-            Average Order: {formatVND(data.averageOrderValue)}
+            Đơn hàng trung bình: {formatVND(data.averageOrderValue)}
           </span>
         </div>
 
@@ -139,7 +139,7 @@ export default function AdminDashboardPage() {
               <div key={idx} className="flex-1 flex flex-col items-center gap-1 group relative">
                 {/* Tooltip on hover */}
                 <div className="absolute -top-8 bg-black text-white text-[10px] font-mono px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-20">
-                  {formatVND(bar.revenue)} ({bar.orders} orders)
+                  {formatVND(bar.revenue)} ({bar.orders} đơn hàng)
                 </div>
                 <div
                   className="w-full bg-zinc-900 group-hover:bg-zinc-700 transition-all rounded-t-sm"
@@ -160,13 +160,13 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-7 p-6 rounded-card bg-surface border border-border space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Recent Orders
+              Đơn hàng gần đây
             </h3>
             <Link
               href="/admin/orders"
               className="text-xs font-bold text-foreground hover:underline flex items-center gap-1"
             >
-              View All <ArrowRight className="w-3.5 h-3.5" />
+              Xem tất cả <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -196,20 +196,20 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-5 p-6 rounded-card bg-surface border border-border space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Top Selling Drops
+              Sản phẩm bán chạy
             </h3>
             <Link
               href="/admin/products"
               className="text-xs font-bold text-foreground hover:underline flex items-center gap-1"
             >
-              Catalog <ArrowRight className="w-3.5 h-3.5" />
+              Danh mục <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           <div className="divide-y divide-border">
             {data.topProducts?.length === 0 ? (
               <div className="py-8 text-center text-xs text-foreground-muted">
-                Order activity will rank top products here.
+                Hoạt động đơn hàng sẽ xếp hạng sản phẩm bán chạy tại đây.
               </div>
             ) : (
               data.topProducts?.map((p: any) => (
@@ -220,7 +220,7 @@ export default function AdminDashboardPage() {
                   <div className="flex-1 min-w-0">
                     <span className="font-bold text-foreground truncate block">{p.name}</span>
                     <span className="text-foreground-muted text-[11px]">
-                      {p.salesCount} units sold
+                      Đã bán {p.salesCount} sản phẩm
                     </span>
                   </div>
                   <span className="font-bold text-foreground">{formatVND(p.revenue)}</span>

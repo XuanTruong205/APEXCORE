@@ -12,6 +12,7 @@ describe('OrdersService', () => {
     $transaction: jest.fn(),
     order: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
     },
@@ -88,6 +89,33 @@ describe('OrdersService', () => {
       });
 
       expect(result.status).toBe(OrderStatus.CONFIRMED);
+    });
+  });
+
+  describe('createOrder idempotency', () => {
+    it('returns the original order when the same checkout key is retried', async () => {
+      const existingOrder = { id: 'order-1', orderNumber: 'APX-EXISTING' };
+      mockPrismaService.order.findFirst.mockResolvedValue(existingOrder);
+
+      await expect(
+        service.createOrder(
+          'user-1',
+          {
+            shippingAddress: {
+              fullName: 'A Customer',
+              phone: '0900000000',
+              province: 'HCM',
+              district: 'District 1',
+              ward: 'Ben Nghe',
+              addressLine: '1 Example Street',
+            },
+            shippingMethod: ShippingMethod.STANDARD,
+            paymentMethod: PaymentMethod.COD,
+          },
+          'checkout-key-1',
+        ),
+      ).resolves.toBe(existingOrder);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
   });
 });

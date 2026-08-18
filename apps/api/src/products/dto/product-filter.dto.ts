@@ -57,14 +57,14 @@ export class ProductFilterDto {
   @ApiPropertyOptional({ description: 'Minimum price in VND' })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt()
   @Min(0)
   minPrice?: number;
 
   @ApiPropertyOptional({ description: 'Maximum price in VND' })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt()
   @Min(0)
   maxPrice?: number;
 

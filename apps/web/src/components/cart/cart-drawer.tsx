@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCartStore } from '../../stores/use-cart-store';
 import { formatVND } from '../../lib/utils';
 import { Button } from '../ui/button';
+import { toast } from 'sonner';
 
 export function CartDrawer() {
   const isDrawerOpen = useCartStore((s) => s.isDrawerOpen);
@@ -18,6 +19,25 @@ export function CartDrawer() {
   const removeItem = useCartStore((s) => s.removeItem);
 
   const drawerRef = useRef<HTMLDivElement>(null);
+  const [pendingItemId, setPendingItemId] = useState<string | null>(null);
+
+  const handleQuantityChange = async (
+    itemId: string,
+    nextQuantity: number,
+    productName: string,
+  ) => {
+    setPendingItemId(itemId);
+    const response = nextQuantity < 1
+      ? await removeItem(itemId)
+      : await updateQuantity(itemId, nextQuantity);
+    setPendingItemId(null);
+
+    if (response.success) {
+      toast.success(nextQuantity < 1 ? `Đã xóa ${productName} khỏi giỏ hàng` : `Đã cập nhật số lượng ${productName}`);
+    } else {
+      toast.error(response.message || 'Không thể cập nhật giỏ hàng');
+    }
+  };
 
   // Close on Escape key press
   useEffect(() => {
@@ -60,12 +80,12 @@ export function CartDrawer() {
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-5 h-5" />
               <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-                Your Bag ({itemCount})
+                Giỏ hàng ({itemCount})
               </h2>
             </div>
             <button
               onClick={closeDrawer}
-              aria-label="Close cart"
+              aria-label="Đóng giỏ hàng"
               className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-bg-soft transition-colors"
             >
               <X className="w-5 h-5 text-foreground-secondary" />
@@ -77,8 +97,8 @@ export function CartDrawer() {
             <div className="flex justify-between items-center text-xs font-semibold text-foreground mb-1.5">
               <span>
                 {remainingForFreeShipping === 0
-                  ? '🎉 You unlocked FREE Standard Shipping!'
-                  : `Add ${formatVND(remainingForFreeShipping)} more for FREE shipping`}
+                  ? '🎉 Bạn đã được MIỄN PHÍ giao hàng tiêu chuẩn!'
+                  : `Mua thêm ${formatVND(remainingForFreeShipping)} để được MIỄN PHÍ giao hàng`}
               </span>
               <span>{progressToFreeShipping}%</span>
             </div>
@@ -98,13 +118,13 @@ export function CartDrawer() {
                   <ShoppingBag className="w-8 h-8 text-foreground-muted" />
                 </div>
                 <h3 className="text-base font-bold text-foreground mb-1">
-                  Your bag is currently empty
+                  Giỏ hàng của bạn đang trống
                 </h3>
                 <p className="text-xs text-foreground-muted max-w-xs mb-6">
-                  Explore our latest high-performance athletic footwear, apparel, and training equipment.
+                  Khám phá các mẫu giày, trang phục và dụng cụ tập luyện hiệu năng cao mới nhất.
                 </p>
                 <Button onClick={closeDrawer} variant="default" size="md">
-                  Explore Products
+                  Khám phá sản phẩm
                 </Button>
               </div>
             ) : (
@@ -155,12 +175,10 @@ export function CartDrawer() {
                         {/* Quantity Controls */}
                         <div className="flex items-center border border-border rounded-input bg-surface">
                           <button
-                            onClick={() =>
-                              item.quantity > 1
-                                ? updateQuantity(item.id, item.quantity - 1)
-                                : removeItem(item.id)
-                            }
-                            className="w-7 h-7 flex items-center justify-center hover:bg-bg-soft text-foreground"
+                            onClick={() => handleQuantityChange(item.id, item.quantity - 1, item.variant.product.name)}
+                            disabled={pendingItemId === item.id}
+                            aria-label={`Giảm số lượng ${item.variant.product.name}`}
+                            className="w-7 h-7 flex items-center justify-center hover:bg-bg-soft text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -168,8 +186,10 @@ export function CartDrawer() {
                             {item.quantity}
                           </span>
                           <button
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="w-7 h-7 flex items-center justify-center hover:bg-bg-soft text-foreground"
+                            onClick={() => handleQuantityChange(item.id, item.quantity + 1, item.variant.product.name)}
+                            disabled={pendingItemId === item.id}
+                            aria-label={`Tăng số lượng ${item.variant.product.name}`}
+                            className="w-7 h-7 flex items-center justify-center hover:bg-bg-soft text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -177,8 +197,9 @@ export function CartDrawer() {
 
                         {/* Remove */}
                         <button
-                          onClick={() => removeItem(item.id)}
-                          aria-label="Remove item"
+                          onClick={() => handleQuantityChange(item.id, 0, item.variant.product.name)}
+                          disabled={pendingItemId === item.id}
+                          aria-label="Xóa sản phẩm"
                           className="text-foreground-muted hover:text-status-error transition-colors p-1"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -196,24 +217,24 @@ export function CartDrawer() {
             <div className="p-6 border-t border-border bg-surface space-y-4">
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-foreground-secondary">Subtotal</span>
+                  <span className="text-foreground-secondary">Tạm tính</span>
                   <span className="font-bold text-foreground">{formatVND(subtotal)}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs text-foreground-muted">
-                  <span>Shipping & taxes</span>
-                  <span>Calculated at checkout</span>
+                  <span>Phí vận chuyển & thuế</span>
+                  <span>Tính khi thanh toán</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <Link href="/cart" onClick={closeDrawer}>
                   <Button variant="outline" className="w-full">
-                    View Bag
+                    Xem giỏ hàng
                   </Button>
                 </Link>
                 <Link href="/checkout" onClick={closeDrawer}>
                   <Button variant="default" className="w-full gap-2">
-                    Checkout <ArrowRight className="w-4 h-4" />
+                    Thanh toán <ArrowRight className="w-4 h-4" />
                   </Button>
                 </Link>
               </div>

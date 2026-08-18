@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart } from 'lucide-react';
@@ -16,7 +16,7 @@ interface ProductCardProps {
   className?: string;
 }
 
-export function ProductCard({ product, className }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, className }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [addingVariantId, setAddingVariantId] = useState<string | null>(null);
 
@@ -40,8 +40,10 @@ export function ProductCard({ product, className }: ProductCardProps) {
     e.preventDefault();
     e.stopPropagation();
     const res = await toggleWishlist(product.id);
-    if (res.message) {
-      toast.success(res.message);
+    if (res.success) {
+      toast.success(res.added ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
+    } else {
+      toast.error(res.message || 'Không thể cập nhật danh sách yêu thích');
     }
   };
 
@@ -52,16 +54,16 @@ export function ProductCard({ product, className }: ProductCardProps) {
     const res = await addItem(variantId, 1);
     setAddingVariantId(null);
     if (res.success) {
-      toast.success(`Added ${product.name} (${sizeName}) to cart`);
+      toast.success(`Đã thêm ${product.name} (${sizeName}) vào giỏ hàng`);
     } else {
-      toast.error(res.message || 'Failed to add item');
+      toast.error(res.message || 'Không thể thêm sản phẩm');
     }
   };
 
   return (
     <div
       className={cn(
-        'group relative flex flex-col bg-surface transition-all duration-300 rounded-card overflow-hidden',
+        'group apex-interactive-card relative flex flex-col bg-surface rounded-card overflow-hidden',
         className,
       )}
       onMouseEnter={() => setIsHovered(true)}
@@ -89,7 +91,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           )}
           {product.isNew && discount === 0 && (
             <span className="bg-black text-white font-medium text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
-              New
+              Mới
             </span>
           )}
         </div>
@@ -97,7 +99,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         {/* Wishlist Button */}
         <button
           onClick={handleToggleWishlist}
-          aria-label="Add to wishlist"
+          aria-label="Thêm vào danh sách yêu thích"
           className={cn(
             'absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-110 active:scale-95',
             isWishlisted ? 'text-status-error fill-status-error' : 'text-zinc-700 hover:text-black',
@@ -111,7 +113,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           <div className="absolute inset-x-2 bottom-2 z-10 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 hidden md:block">
             <div className="bg-white/95 backdrop-blur-md rounded-btn p-2 shadow-card border border-border">
               <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider text-center mb-1.5">
-                Quick Add Size
+                Thêm nhanh theo cỡ
               </p>
               <div className="flex items-center justify-center gap-1.5">
                 {uniqueSizes.map((variant) => (
@@ -140,13 +142,13 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </div>
 
         <Link href={`/products/${product.slug}`} className="block group-hover:underline">
-          <h3 className="text-sm font-semibold text-foreground line-clamp-1 leading-snug">
+          <h3 className="text-base font-semibold text-foreground line-clamp-1 leading-snug">
             {product.name}
           </h3>
         </Link>
 
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-sm font-bold text-foreground">
+          <span className="text-base font-bold text-foreground">
             {formatVND(displayPrice)}
           </span>
           {product.salePrice && (
@@ -158,4 +160,4 @@ export function ProductCard({ product, className }: ProductCardProps) {
       </div>
     </div>
   );
-}
+});

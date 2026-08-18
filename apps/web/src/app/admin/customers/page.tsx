@@ -30,7 +30,7 @@ export default function AdminCustomersPage() {
     const nextStatus = !user.isActive;
     const res = await api.patch(`/users/${user.id}`, { isActive: nextStatus });
     if (res.success) {
-      toast.success(`User ${user.fullName} is now ${nextStatus ? 'Active' : 'Disabled'}`);
+      toast.success(`Người dùng ${user.fullName} hiện ${nextStatus ? 'đang hoạt động' : 'đã bị vô hiệu hóa'}`);
       loadUsers();
     }
   };
@@ -45,10 +45,10 @@ export default function AdminCustomersPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-          CUSTOMER ACCOUNTS & ATHLETES
+          TÀI KHOẢN KHÁCH HÀNG & VẬN ĐỘNG VIÊN
         </h1>
         <p className="text-xs text-foreground-muted">
-          Manage registered customer profiles, roles, and account statuses.
+          Quản lý hồ sơ khách hàng đã đăng ký, vai trò và trạng thái tài khoản.
         </p>
       </div>
 
@@ -58,7 +58,7 @@ export default function AdminCustomersPage() {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search by full name or email address..."
+          placeholder="Tìm theo họ tên hoặc địa chỉ email..."
           className="w-full text-xs font-medium bg-transparent focus:outline-none text-foreground placeholder:text-foreground-muted"
         />
       </div>
@@ -68,12 +68,12 @@ export default function AdminCustomersPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
               <tr>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Phone Number</th>
-                <th className="p-4">Role</th>
-                <th className="p-4">Registered Date</th>
-                <th className="p-4">Account Status</th>
-                <th className="p-4 text-right">Actions</th>
+                <th className="p-4">Khách hàng</th>
+                <th className="p-4">Số điện thoại</th>
+                <th className="p-4">Vai trò</th>
+                <th className="p-4">Ngày đăng ký</th>
+                <th className="p-4">Trạng thái tài khoản</th>
+                <th className="p-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

@@ -43,7 +43,7 @@ export default function AdminCouponsPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.code) {
-      toast.error('Please enter a coupon code');
+      toast.error('Vui lòng nhập mã giảm giá');
       return;
     }
 
@@ -57,7 +57,7 @@ export default function AdminCouponsPage() {
       });
 
       if (res.success) {
-        toast.success(`Coupon '${formData.code}' created!`);
+        toast.success(`Đã tạo mã giảm giá '${formData.code}'!`);
         setIsModalOpen(false);
         setFormData({
           code: '',
@@ -71,7 +71,7 @@ export default function AdminCouponsPage() {
         });
         loadCoupons();
       } else {
-        toast.error(res.message || 'Failed to create coupon');
+        toast.error(res.message || 'Không thể tạo mã giảm giá');
       }
     } finally {
       setIsSaving(false);
@@ -79,10 +79,10 @@ export default function AdminCouponsPage() {
   };
 
   const handleDelete = async (id: string, code: string) => {
-    if (!confirm(`Delete promo voucher '${code}'?`)) return;
+    if (!confirm(`Xóa mã khuyến mãi '${code}'?`)) return;
     const res = await api.delete(`/coupons/${id}`);
     if (res.success) {
-      toast.success('Coupon removed');
+      toast.success('Đã xóa mã giảm giá');
       loadCoupons();
     }
   };
@@ -92,7 +92,7 @@ export default function AdminCouponsPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-            PROMOTIONAL COUPONS & VOUCHERS
+            MÃ KHUYẾN MÃI & PHIẾU GIẢM GIÁ
           </h1>
           <p className="text-xs text-foreground-muted">
             Configure discounts, threshold minimums, and voucher usage caps.
@@ -100,7 +100,7 @@ export default function AdminCouponsPage() {
         </div>
 
         <Button onClick={() => setIsModalOpen(true)} size="sm" className="text-xs font-bold uppercase gap-1.5">
-          <Plus className="w-4 h-4" /> Create Coupon
+          <Plus className="w-4 h-4" /> Tạo mã giảm giá
         </Button>
       </div>
 
@@ -109,13 +109,13 @@ export default function AdminCouponsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
               <tr>
-                <th className="p-4">Coupon Code</th>
-                <th className="p-4">Type</th>
-                <th className="p-4">Discount Value</th>
-                <th className="p-4">Min. Spend</th>
-                <th className="p-4">Redemptions</th>
-                <th className="p-4">Valid Period</th>
-                <th className="p-4 text-right">Actions</th>
+                <th className="p-4">Mã giảm giá</th>
+                <th className="p-4">Loại</th>
+                <th className="p-4">Giá trị giảm</th>
+                <th className="p-4">Chi tiêu tối thiểu</th>
+                <th className="p-4">Lượt sử dụng</th>
+                <th className="p-4">Thời hạn</th>
+                <th className="p-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -131,7 +131,7 @@ export default function AdminCouponsPage() {
                     {c.type === CouponType.PERCENTAGE
                       ? `${c.value}% OFF`
                       : c.type === CouponType.FREE_SHIPPING
-                        ? 'Free Shipping'
+                        ? 'Miễn phí vận chuyển'
                         : formatVND(c.value)}
                   </td>
                   <td className="p-4 text-foreground-muted">
@@ -163,7 +163,7 @@ export default function AdminCouponsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div onClick={() => setIsModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
           <div className="relative z-10 w-full max-w-md bg-surface rounded-modal p-6 shadow-modal border border-border space-y-4">
-            <h3 className="text-base font-bold uppercase text-foreground">Create Voucher</h3>
+            <h3 className="text-base font-bold uppercase text-foreground">Tạo mã giảm giá</h3>
 
             <form onSubmit={handleCreate} className="space-y-4 text-xs">
               <Input
@@ -176,15 +176,15 @@ export default function AdminCouponsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Type</label>
+                  <label className="font-bold uppercase tracking-wider block mb-1">Loại</label>
                   <select
                     value={formData.type}
                     onChange={(e) => setFormData({ ...formData, type: e.target.value as any })}
                     className="w-full h-11 px-3 rounded-input border border-border bg-surface font-semibold"
                   >
-                    <option value={CouponType.PERCENTAGE}>Percentage (%)</option>
-                    <option value={CouponType.FIXED_AMOUNT}>Fixed Amount (VND)</option>
-                    <option value={CouponType.FREE_SHIPPING}>Free Shipping</option>
+                    <option value={CouponType.PERCENTAGE}>Phần trăm (%)</option>
+                    <option value={CouponType.FIXED_AMOUNT}>Số tiền cố định (VND)</option>
+                    <option value={CouponType.FREE_SHIPPING}>Miễn phí vận chuyển</option>
                   </select>
                 </div>
 
@@ -214,10 +214,10 @@ export default function AdminCouponsPage() {
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Cancel
+                  Hủy
                 </Button>
                 <Button type="submit" isLoading={isSaving}>
-                  Save Coupon
+                  Lưu mã giảm giá
                 </Button>
               </div>
             </form>

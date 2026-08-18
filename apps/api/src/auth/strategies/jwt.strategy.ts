@@ -4,6 +4,14 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 
+interface AccessTokenPayload {
+  sub: string;
+  email: string;
+  role: string;
+  sid: string;
+  tokenType: 'access';
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(
@@ -13,11 +21,16 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_ACCESS_SECRET') || 'apexcore_super_secret_access_jwt_key_2026',
+      secretOrKey: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      algorithms: ['HS256'],
     });
   }
 
-  async validate(payload: { sub: string; email: string; role: string }) {
+  async validate(payload: AccessTokenPayload) {
+    if (!payload.sub || !payload.sid || payload.tokenType !== 'access') {
+      throw new UnauthorizedException('Invalid access token');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -37,6 +50,6 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('User account is inactive or not found');
     }
 
-    return user;
+    return { ...user, sessionId: payload.sid };
   }
 }

@@ -65,7 +65,7 @@ export default function AdminProductsPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.slug || !formData.brandId || !formData.categoryId) {
-      toast.error('Please fill in all required fields');
+      toast.error('Vui lòng điền đầy đủ các trường bắt buộc');
       return;
     }
 
@@ -77,11 +77,11 @@ export default function AdminProductsPage() {
       });
 
       if (res.success) {
-        toast.success(`Product '${formData.name}' created!`);
+        toast.success(`Đã tạo sản phẩm '${formData.name}'!`);
         setIsModalOpen(false);
         loadData();
       } else {
-        toast.error(res.message || 'Failed to create product');
+        toast.error(res.message || 'Không thể tạo sản phẩm');
       }
     } finally {
       setIsSaving(false);
@@ -92,10 +92,10 @@ export default function AdminProductsPage() {
     if (!confirm(`Are you sure you want to delete '${name}'?`)) return;
     const res = await api.delete(`/products/${id}`);
     if (res.success) {
-      toast.success('Product deleted');
+      toast.success('Đã xóa sản phẩm');
       loadData();
     } else {
-      toast.error(res.message || 'Cannot delete product with existing orders');
+      toast.error(res.message || 'Không thể xóa sản phẩm đã có đơn hàng');
     }
   };
 
@@ -111,10 +111,10 @@ export default function AdminProductsPage() {
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground">
-            PRODUCT MANAGEMENT
+            QUẢN LÝ SẢN PHẨM
           </h1>
           <p className="text-xs text-foreground-muted">
-            Create, update, and manage athletic shoes, apparel, and specifications.
+            Tạo, cập nhật và quản lý giày, trang phục cùng thông số thể thao.
           </p>
         </div>
 
@@ -130,7 +130,7 @@ export default function AdminProductsPage() {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Filter products by name, brand, or sport discipline..."
+          placeholder="Lọc sản phẩm theo tên, thương hiệu hoặc môn thể thao..."
           className="w-full text-xs font-medium bg-transparent focus:outline-none text-foreground placeholder:text-foreground-muted"
         />
       </div>
@@ -141,12 +141,12 @@ export default function AdminProductsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-bg-secondary text-[11px] font-bold uppercase tracking-wider text-foreground-muted border-b border-border">
               <tr>
-                <th className="p-4">Product Details</th>
-                <th className="p-4">Discipline</th>
-                <th className="p-4">Price</th>
-                <th className="p-4">Variants / Stock</th>
-                <th className="p-4">Rating</th>
-                <th className="p-4 text-right">Actions</th>
+                <th className="p-4">Chi tiết sản phẩm</th>
+                <th className="p-4">Môn thể thao</th>
+                <th className="p-4">Giá</th>
+                <th className="p-4">Biến thể / tồn kho</th>
+                <th className="p-4">Đánh giá</th>
+                <th className="p-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -217,7 +217,7 @@ export default function AdminProductsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div onClick={() => setIsModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
           <div className="relative z-10 w-full max-w-2xl bg-surface rounded-modal p-6 shadow-modal border border-border max-h-[90vh] overflow-y-auto space-y-6">
-            <h3 className="text-lg font-bold uppercase text-foreground">Create New Product</h3>
+            <h3 className="text-lg font-bold uppercase text-foreground">Tạo sản phẩm mới</h3>
 
             <form onSubmit={handleCreate} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4">
@@ -244,7 +244,7 @@ export default function AdminProductsPage() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Brand</label>
+                  <label className="font-bold uppercase tracking-wider block mb-1">Thương hiệu</label>
                   <select
                     value={formData.brandId}
                     onChange={(e) => setFormData({ ...formData, brandId: e.target.value })}
@@ -257,7 +257,7 @@ export default function AdminProductsPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Category</label>
+                  <label className="font-bold uppercase tracking-wider block mb-1">Danh mục</label>
                   <select
                     value={formData.categoryId}
                     onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
@@ -270,7 +270,7 @@ export default function AdminProductsPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Sport</label>
+                  <label className="font-bold uppercase tracking-wider block mb-1">Môn thể thao</label>
                   <select
                     value={formData.sport}
                     onChange={(e) => setFormData({ ...formData, sport: e.target.value as any })}
@@ -283,7 +283,7 @@ export default function AdminProductsPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Gender</label>
+                  <label className="font-bold uppercase tracking-wider block mb-1">Giới tính</label>
                   <select
                     value={formData.gender}
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value as any })}
@@ -320,23 +320,23 @@ export default function AdminProductsPage() {
               />
 
               <div>
-                <label className="font-bold uppercase tracking-wider block mb-1">Description</label>
+                <label className="font-bold uppercase tracking-wider block mb-1">Mô tả</label>
                 <textarea
                   rows={3}
                   required
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Engineered features and athlete performance description..."
+                  placeholder="Mô tả tính năng thiết kế và hiệu năng của sản phẩm..."
                   className="w-full p-3 rounded-input border border-border bg-surface"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-border">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Cancel
+                  Hủy
                 </Button>
                 <Button type="submit" isLoading={isSaving}>
-                  Create Product
+                  Tạo sản phẩm
                 </Button>
               </div>
             </form>

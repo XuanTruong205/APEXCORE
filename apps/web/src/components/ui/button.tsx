@@ -24,7 +24,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.98]';
+      'inline-flex items-center justify-center font-semibold transition-[transform,background-color,border-color,box-shadow,color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none active:translate-y-px';
 
     const variants = {
       default:
@@ -42,10 +42,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizes = {
-      sm: 'h-9 px-3.5 text-xs rounded-input',
-      md: 'h-11 px-5 text-sm rounded-btn',
-      lg: 'h-13 px-7 text-base rounded-btn font-semibold',
-      icon: 'h-10 w-10 p-0 rounded-input',
+      sm: 'h-10 min-h-[40px] px-4 text-sm rounded-input',
+      md: 'h-12 min-h-[44px] px-5.5 text-base rounded-btn',
+      lg: 'h-14 min-h-[48px] px-8 text-base rounded-btn font-semibold',
+      icon: 'h-11 min-h-[44px] w-11 min-w-[44px] p-0 rounded-input',
     };
 
     return (

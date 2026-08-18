@@ -1,10 +1,5 @@
-// ============================================================================
-// APEXCORE SHARED DOMAIN ENUMS & TYPES
-// ============================================================================
+// Shared domain contracts used by the API and web applications.
 
-// ----------------------------------------------------------------------------
-// 1. Enums
-// ----------------------------------------------------------------------------
 export enum Role {
   CUSTOMER = 'CUSTOMER',
   STAFF = 'STAFF',
@@ -80,6 +75,8 @@ export enum CouponType {
 
 export enum InventoryTransactionType {
   IMPORT = 'IMPORT',
+  RESERVE = 'RESERVE',
+  RELEASE = 'RELEASE',
   ORDER = 'ORDER',
   CANCEL = 'CANCEL',
   RETURN = 'RETURN',
@@ -107,21 +104,13 @@ export enum NotificationType {
   PROMOTION = 'PROMOTION',
 }
 
-// ----------------------------------------------------------------------------
-// 2. Generic API Responses
-// ----------------------------------------------------------------------------
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   message?: string;
   code?: string;
   timestamp?: string;
-  meta?: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
+  meta?: PaginationMeta;
 }
 
 export interface PaginationMeta {
@@ -129,17 +118,14 @@ export interface PaginationMeta {
   limit: number;
   total: number;
   totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
+  hasNextPage?: boolean;
+  hasPrevPage?: boolean;
 }
 
 export interface PaginatedResponse<T> extends ApiResponse<T[]> {
   meta: PaginationMeta;
 }
 
-// ----------------------------------------------------------------------------
-// 3. User & Auth Types
-// ----------------------------------------------------------------------------
 export interface User {
   id: string;
   email: string;
@@ -173,9 +159,6 @@ export interface Address {
   updatedAt: string | Date;
 }
 
-// ----------------------------------------------------------------------------
-// 4. Product, Brand, Category, Variant Types
-// ----------------------------------------------------------------------------
 export interface Brand {
   id: string;
   name: string;
@@ -288,17 +271,12 @@ export interface ProductFilterParams {
   sort?: 'price_asc' | 'price_desc' | 'newest' | 'rating' | 'popular';
 }
 
-// ----------------------------------------------------------------------------
-// 5. Cart & Wishlist Types
-// ----------------------------------------------------------------------------
 export interface CartItem {
   id: string;
   cartId: string;
   variantId: string;
   quantity: number;
-  variant: ProductVariant & {
-    product: Product;
-  };
+  variant: ProductVariant & { product: Product };
   createdAt: string | Date;
   updatedAt: string | Date;
 }
@@ -321,9 +299,6 @@ export interface WishlistItem {
   createdAt: string | Date;
 }
 
-// ----------------------------------------------------------------------------
-// 6. Coupon Types
-// ----------------------------------------------------------------------------
 export interface Coupon {
   id: string;
   code: string;
@@ -350,9 +325,6 @@ export interface CouponValidationResult {
   message?: string;
 }
 
-// ----------------------------------------------------------------------------
-// 7. Order & Shipment Types
-// ----------------------------------------------------------------------------
 export interface OrderItem {
   id: string;
   orderId: string;
@@ -412,7 +384,7 @@ export interface Payment {
   paidAt?: string | Date | null;
   failedAt?: string | Date | null;
   refundedAt?: string | Date | null;
-  metadata?: any;
+  metadata?: unknown;
   createdAt: string | Date;
   updatedAt: string | Date;
 }
@@ -424,19 +396,13 @@ export interface Shipment {
   carrier: string;
   status: string;
   estimatedDelivery?: string | Date | null;
+  shippedAt?: string | Date | null;
   deliveredAt?: string | Date | null;
   createdAt: string | Date;
   updatedAt: string | Date;
 }
 
-// ----------------------------------------------------------------------------
-// 8. Reviews & Ratings
-// ----------------------------------------------------------------------------
-export interface ReviewImage {
-  id: string;
-  reviewId: string;
-  url: string;
-}
+export interface ReviewImage { id: string; reviewId: string; url: string; }
 
 export interface Review {
   id: string;
@@ -447,11 +413,7 @@ export interface Review {
   comment: string;
   isVerifiedPurchase: boolean;
   status: 'PENDING' | 'APPROVED' | 'HIDDEN';
-  user: {
-    id: string;
-    fullName: string;
-    avatarUrl?: string | null;
-  };
+  user: { id: string; fullName: string; avatarUrl?: string | null };
   images?: ReviewImage[];
   createdAt: string | Date;
   updatedAt: string | Date;
@@ -460,25 +422,20 @@ export interface Review {
 export interface ProductRatingSummary {
   avgRating: number;
   totalReviews: number;
-  breakdown: {
-    5: number;
-    4: number;
-    3: number;
-    2: number;
-    1: number;
-  };
-  percentages: {
-    5: number;
-    4: number;
-    3: number;
-    2: number;
-    1: number;
-  };
+  breakdown: { 5: number; 4: number; 3: number; 2: number; 1: number };
+  percentages: { 5: number; 4: number; 3: number; 2: number; 1: number };
 }
 
-// ----------------------------------------------------------------------------
-// 9. Returns & Inventory
-// ----------------------------------------------------------------------------
+export interface ReturnItem {
+  id: string;
+  returnRequestId: string;
+  orderItemId: string;
+  quantity: number;
+  reason?: string | null;
+  restockable?: boolean | null;
+  orderItem?: OrderItem;
+}
+
 export interface ReturnRequest {
   id: string;
   orderId: string;
@@ -489,6 +446,10 @@ export interface ReturnRequest {
   requestedAt: string | Date;
   approvedAt?: string | Date | null;
   completedAt?: string | Date | null;
+  restockedAt?: string | Date | null;
+  refundAmount?: number | null;
+  refundReference?: string | null;
+  items?: ReturnItem[];
   order?: Order;
 }
 
@@ -506,19 +467,27 @@ export interface InventoryTransaction {
   createdAt: string | Date;
 }
 
+export interface Notification {
+  id: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  isRead: boolean;
+  data?: Record<string, unknown> | null;
+  createdAt: string | Date;
+}
+
 export interface AuditLog {
   id: string;
   actorId: string;
   action: string;
   entityType: string;
   entityId: string;
-  metadata?: any;
+  metadata?: unknown;
   createdAt: string | Date;
 }
 
-// ----------------------------------------------------------------------------
-// 10. Admin Analytics
-// ----------------------------------------------------------------------------
 export interface AdminAnalyticsSummary {
   revenue: number;
   revenueGrowth: number;
@@ -531,12 +500,5 @@ export interface AdminAnalyticsSummary {
   lowStockCount: number;
   revenueChart: { date: string; revenue: number; orders: number }[];
   recentOrders: Order[];
-  topProducts: {
-    id: string;
-    name: string;
-    slug: string;
-    image: string;
-    salesCount: number;
-    revenue: number;
-  }[];
+  topProducts: { id: string; name: string; slug: string; image: string; salesCount: number; revenue: number }[];
 }

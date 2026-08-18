@@ -8,16 +8,22 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces",
+    "dev": "node scripts/dev.mjs",
+    "dev:all": "node scripts/dev.mjs",
     "dev:api": "npm run start:dev --workspace=apexcore-api",
     "dev:web": "npm run dev --workspace=apexcore-web",
-    "build": "npm run build --workspaces",
+    "build": "npm run build:types && npm run build:api && npm run build:web",
     "build:types": "npm run build --workspace=@apexcore/types",
     "build:api": "npm run build --workspace=apexcore-api",
     "build:web": "npm run build --workspace=apexcore-web",
-    "lint": "npm run lint --workspaces",
-    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces --if-present",
+    "type-check": "npm run type-check --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:ci": "npm run test:ci --workspaces --if-present",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
     "prisma:generate": "npm run prisma:generate --workspace=apexcore-api",
+    "prisma:validate": "npm run prisma:validate --workspace=apexcore-api",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy --workspace=apexcore-api",
     "prisma:push": "npx prisma db push --schema=apps/api/prisma/schema.prisma",
     "prisma:migrate": "npm run prisma:migrate --workspace=apexcore-api",
     "prisma:seed": "npm run prisma:seed --workspace=apexcore-api",
@@ -25,6 +31,9 @@
     "prisma:studio": "npm run prisma:studio --workspace=apexcore-api",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
   },
   "keywords": [
     "ecommerce",

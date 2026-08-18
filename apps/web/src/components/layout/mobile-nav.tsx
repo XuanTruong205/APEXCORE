@@ -6,7 +6,6 @@ import { X, ChevronRight, User, ShoppingBag, Heart, ShieldCheck, LogOut } from '
 import { useAuthStore } from '../../stores/use-auth-store';
 import { useWishlistStore } from '../../stores/use-wishlist-store';
 import { useTranslation } from '../../stores/use-language-store';
-import { LanguageSwitcher } from '../ui/language-switcher';
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -37,11 +36,11 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const categories = [
     { label: t('nav.men'), href: '/products?gender=MEN' },
     { label: t('nav.women'), href: '/products?gender=WOMEN' },
-    { label: 'Running & Marathon', href: '/products?sport=RUNNING' },
-    { label: 'Football Boots & Gear', href: '/products?sport=FOOTBALL' },
-    { label: 'Basketball Shoes & Apparel', href: '/products?sport=BASKETBALL' },
-    { label: 'Training & Gym Essentials', href: '/products?sport=TRAINING' },
-    { label: 'Lifestyle & Streetwear', href: '/products?sport=LIFESTYLE' },
+    { label: 'Chạy bộ & Marathon', href: '/products?sport=RUNNING' },
+    { label: 'Giày & phụ kiện bóng đá', href: '/products?sport=FOOTBALL' },
+    { label: 'Giày & trang phục bóng rổ', href: '/products?sport=BASKETBALL' },
+    { label: 'Đồ tập & thiết yếu cho phòng gym', href: '/products?sport=TRAINING' },
+    { label: 'Phong cách thường ngày & đường phố', href: '/products?sport=LIFESTYLE' },
     { label: t('nav.accessories'), href: '/products?category=accessories' },
     { label: t('nav.newReleases'), href: '/products?isNew=true' },
   ];
@@ -63,26 +62,18 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
             </span>
             <button
               onClick={onClose}
-              aria-label="Close menu"
+              aria-label="Đóng menu"
               className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-bg-soft text-foreground-secondary"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Language Switcher in Drawer */}
-          <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-bg-secondary">
-            <span className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
-              {t('common.language')}
-            </span>
-            <LanguageSwitcher variant="pill" />
-          </div>
-
           {/* Nav Categories */}
           <div className="flex-1 overflow-y-auto p-5 divide-y divide-border">
             <div className="pb-4 space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-widest text-foreground-muted block px-3 mb-2">
-                Explore Sports
+                Khám phá môn thể thao
               </span>
               {categories.map((cat, idx) => (
                 <Link
@@ -100,7 +91,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
             {/* Account & Quick Actions */}
             <div className="pt-4 space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-widest text-foreground-muted block px-3 mb-2">
-                Account & Shortcuts
+                Tài khoản & lối tắt
               </span>
 
               {isAuthenticated ? (
@@ -184,7 +175,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
 
           {/* Footer Note */}
           <div className="p-5 border-t border-border bg-bg-secondary text-xs text-foreground-muted text-center">
-            APEXCORE • Precision Sports Engineered
+            APEXCORE • Đồ thể thao được thiết kế chuẩn xác
           </div>
         </div>
       </div>

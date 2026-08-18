@@ -15,13 +15,13 @@ export default function WishlistPage() {
         <div className="w-14 h-14 rounded-full bg-bg-soft mx-auto flex items-center justify-center">
           <Heart className="w-7 h-7 text-foreground-muted" />
         </div>
-        <h3 className="text-base font-bold uppercase text-foreground">Your wishlist is empty</h3>
+        <h3 className="text-base font-bold uppercase text-foreground">Danh sách yêu thích đang trống</h3>
         <p className="text-xs text-foreground-muted max-w-xs mx-auto">
-          Save your favorite marathon shoes, football boots, and apparel here for quick access later.
+          Lưu giày chạy marathon, giày bóng đá và trang phục yêu thích tại đây để xem lại nhanh hơn.
         </p>
         <Link href="/products">
           <Button size="md" className="text-xs uppercase font-bold tracking-wider">
-            Explore Products
+            Khám phá sản phẩm
           </Button>
         </Link>
       </div>
@@ -32,10 +32,10 @@ export default function WishlistPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-          Saved Products ({items.length})
+          Sản phẩm đã lưu ({items.length})
         </h2>
         <p className="text-xs text-foreground-muted">
-          Your personalized collection of favorited sports equipment.
+          Bộ sưu tập trang bị thể thao yêu thích của riêng bạn.
         </p>
       </div>
 

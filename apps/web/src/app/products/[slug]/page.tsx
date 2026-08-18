@@ -124,7 +124,7 @@ export default function ProductDetailPage() {
 
   const handleAddToCart = async () => {
     if (!selectedVariant) {
-      toast.error('Please select an available size');
+      toast.error('Vui lòng chọn cỡ còn hàng');
       return;
     }
     if (isOutOfStock) {
@@ -137,15 +137,15 @@ export default function ProductDetailPage() {
     setIsAdding(false);
 
     if (res.success) {
-      toast.success(`Added ${product.name} to your bag`);
+      toast.success(`Đã thêm ${product.name} vào giỏ hàng`);
     } else {
-      toast.error(res.message || 'Failed to add item');
+      toast.error(res.message || 'Không thể thêm sản phẩm');
     }
   };
 
   const handleBuyNow = async () => {
     if (!selectedVariant || isOutOfStock) {
-      toast.error('Please select an available size');
+      toast.error('Vui lòng chọn cỡ còn hàng');
       return;
     }
     await addItem(selectedVariant.id, quantity);
@@ -155,14 +155,14 @@ export default function ProductDetailPage() {
   const handleShare = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
-      toast.success('Product link copied to clipboard!');
+      toast.success('Đã sao chép liên kết sản phẩm!');
     }
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      toast.error('Please sign in to submit a review');
+      toast.error('Vui lòng đăng nhập để gửi đánh giá');
       return;
     }
 
@@ -176,7 +176,7 @@ export default function ProductDetailPage() {
       });
 
       if (res.success) {
-        toast.success('Thank you! Your verified review has been submitted.');
+        toast.success('Cảm ơn bạn! Đánh giá đã xác thực của bạn đã được gửi.');
         setIsReviewModalOpen(false);
         setReviewTitle('');
         setReviewComment('');
@@ -184,7 +184,7 @@ export default function ProductDetailPage() {
         const refresh = await api.get<any>(`/products/${slug}`);
         if (refresh.success && refresh.data) setProduct(refresh.data);
       } else {
-        toast.error(res.message || 'Failed to submit review');
+        toast.error(res.message || 'Không thể gửi đánh giá');
       }
     } finally {
       setIsSubmittingReview(false);
@@ -199,7 +199,7 @@ export default function ProductDetailPage() {
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 py-8 space-y-20">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs font-medium text-foreground-muted">
-        <Link href="/" className="hover:text-black">Home</Link>
+        <Link href="/" className="hover:text-black">Trang chủ</Link>
         <span>/</span>
         <Link href={`/products?category=${product.category?.slug}`} className="hover:text-black capitalize">
           {product.category?.name}
@@ -246,7 +246,7 @@ export default function ProductDetailPage() {
             />
             {discount > 0 && (
               <span className="absolute top-4 left-4 bg-status-error text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                -{discount}% OFF
+                -{discount}% GIẢM
               </span>
             )}
           </div>
@@ -261,7 +261,7 @@ export default function ProductDetailPage() {
               </span>
               <button
                 onClick={handleShare}
-                aria-label="Share product"
+                aria-label="Chia sẻ sản phẩm"
                 className="text-foreground-muted hover:text-black transition-colors"
               >
                 <Share2 className="w-4 h-4" />
@@ -279,7 +279,7 @@ export default function ProductDetailPage() {
                 {product.avgRating?.toFixed(1) || '5.0'}
               </span>
               <span className="text-xs text-foreground-muted">
-                ({product.reviewCount || 0} Reviews)
+                ({product.reviewCount || 0} đánh giá)
               </span>
             </div>
 
@@ -399,9 +399,13 @@ export default function ProductDetailPage() {
               <button
                 onClick={async () => {
                   const res = await toggleWishlist(product.id);
-                  if (res.message) toast.success(res.message);
+                  if (res.success) {
+                    toast.success(res.added ? 'Đã thêm vào danh sách yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
+                  } else {
+                    toast.error(res.message || 'Không thể cập nhật danh sách yêu thích');
+                  }
                 }}
-                aria-label="Wishlist toggle"
+                aria-label="Thay đổi danh sách yêu thích"
                 className={cn(
                   'w-12 h-12 rounded-btn border border-border flex items-center justify-center transition-all hover:bg-bg-soft',
                   isWishlisted ? 'text-status-error fill-status-error border-red-200' : 'text-foreground',
@@ -426,15 +430,15 @@ export default function ProductDetailPage() {
           <div className="space-y-2.5 pt-4 border-t border-border text-xs text-foreground-secondary">
             <div className="flex items-center gap-3">
               <Truck className="w-4 h-4 text-black flex-shrink-0" />
-              <span>Complimentary shipping on orders over 500,000đ</span>
+              <span>Miễn phí giao hàng cho đơn từ 500.000đ</span>
             </div>
             <div className="flex items-center gap-3">
               <RotateCcw className="w-4 h-4 text-black flex-shrink-0" />
-              <span>30-Day returns & exchanges policy</span>
+              <span>Chính sách đổi trả trong 30 ngày</span>
             </div>
             <div className="flex items-center gap-3">
               <ShieldCheck className="w-4 h-4 text-black flex-shrink-0" />
-              <span>100% Authentic verified sports equipment</span>
+              <span>100% trang bị thể thao chính hãng đã xác minh</span>
             </div>
           </div>
 
@@ -500,7 +504,7 @@ export default function ProductDetailPage() {
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
           <div>
             <span className="text-xs font-mono font-bold tracking-widest text-foreground-muted uppercase">
-              ATHLETE FEEDBACK
+              PHẢN HỒI TỪ VẬN ĐỘNG VIÊN
             </span>
             <h2 className="text-2xl font-black uppercase tracking-tight text-foreground mt-1">
               {t('pdp.reviews')} ({product.reviewCount || 0})
@@ -560,7 +564,7 @@ export default function ProductDetailPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-foreground">
-                      {review.user?.fullName || 'Verified Athlete'}
+                      {review.user?.fullName || 'Vận động viên đã xác thực'}
                     </span>
                     {review.isVerifiedPurchase && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-status-success bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
@@ -590,12 +594,12 @@ export default function ProductDetailPage() {
           <div className="relative z-10 w-full max-w-lg bg-surface rounded-modal p-6 shadow-modal border border-border space-y-4">
             <h3 className="text-lg font-bold uppercase text-foreground">{t('pdp.writeReview')}</h3>
             <p className="text-xs text-foreground-muted">
-              Share your thoughts on the fit, comfort, and performance of {product.name}.
+              Chia sẻ nhận xét của bạn về độ vừa vặn, sự thoải mái và hiệu năng của {product.name}.
             </p>
 
             <form onSubmit={handleSubmitReview} className="space-y-4">
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider block mb-1.5">Rating</label>
+                <label className="text-xs font-bold uppercase tracking-wider block mb-1.5">Đánh giá</label>
                 <div className="flex gap-2">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -616,35 +620,35 @@ export default function ProductDetailPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider block mb-1.5">Review Headline</label>
+                <label className="text-xs font-bold uppercase tracking-wider block mb-1.5">Tiêu đề đánh giá</label>
                 <input
                   type="text"
                   required
                   value={reviewTitle}
                   onChange={(e) => setReviewTitle(e.target.value)}
-                  placeholder="e.g. Unbelievable marathon shoe"
+                  placeholder="Ví dụ: Giày chạy marathon tuyệt vời"
                   className="w-full h-11 px-4 text-xs font-medium rounded-input border border-border bg-surface focus:outline-none focus:border-black"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider block mb-1.5">Comments & Feedback</label>
+                <label className="text-xs font-bold uppercase tracking-wider block mb-1.5">Nhận xét & phản hồi</label>
                 <textarea
                   required
                   rows={4}
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="How did this product perform during workouts or matches?"
+                  placeholder="Sản phẩm hoạt động thế nào trong buổi tập hoặc trận đấu?"
                   className="w-full p-4 text-xs font-medium rounded-input border border-border bg-surface focus:outline-none focus:border-black"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsReviewModalOpen(false)}>
-                  Cancel
+                  Hủy
                 </Button>
                 <Button type="submit" isLoading={isSubmittingReview}>
-                  Submit Review
+                  Gửi đánh giá
                 </Button>
               </div>
             </form>

@@ -43,7 +43,7 @@ export default function AddressesPage() {
     try {
       const res = await api.post('/addresses', formData);
       if (res.success) {
-        toast.success('Shipping address added!');
+        toast.success('Đã thêm địa chỉ giao hàng!');
         setIsModalOpen(false);
         setFormData({
           fullName: '',
@@ -56,7 +56,7 @@ export default function AddressesPage() {
         });
         loadAddresses();
       } else {
-        toast.error(res.message || 'Failed to create address');
+        toast.error(res.message || 'Không thể tạo địa chỉ');
       }
     } finally {
       setIsSaving(false);
@@ -66,7 +66,7 @@ export default function AddressesPage() {
   const handleSetDefault = async (id: string) => {
     const res = await api.patch(`/addresses/${id}/default`);
     if (res.success) {
-      toast.success('Default address updated');
+      toast.success('Đã cập nhật địa chỉ mặc định');
       loadAddresses();
     }
   };
@@ -74,7 +74,7 @@ export default function AddressesPage() {
   const handleDelete = async (id: string) => {
     const res = await api.delete(`/addresses/${id}`);
     if (res.success) {
-      toast.success('Address removed');
+      toast.success('Đã xóa địa chỉ');
       loadAddresses();
     }
   };
@@ -84,15 +84,15 @@ export default function AddressesPage() {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-            Saved Shipping Addresses ({addresses.length})
+            Địa chỉ giao hàng đã lưu ({addresses.length})
           </h2>
           <p className="text-xs text-foreground-muted">
-            Manage multiple delivery destinations for quick checkout.
+            Quản lý nhiều địa chỉ giao hàng để thanh toán nhanh hơn.
           </p>
         </div>
 
         <Button onClick={() => setIsModalOpen(true)} size="sm" className="text-xs font-bold uppercase gap-1.5">
-          <Plus className="w-4 h-4" /> Add Address
+          <Plus className="w-4 h-4" /> Thêm địa chỉ
         </Button>
       </div>
 
@@ -109,14 +109,14 @@ export default function AddressesPage() {
                 <span className="text-sm font-bold text-foreground">{addr.fullName}</span>
                 {addr.isDefault ? (
                   <span className="text-[10px] font-bold bg-black text-white px-2 py-0.5 rounded-full">
-                    Default
+                    Mặc định
                   </span>
                 ) : (
                   <button
                     onClick={() => handleSetDefault(addr.id)}
                     className="text-[11px] font-semibold text-foreground-muted hover:text-black"
                   >
-                    Set as Default
+                    Đặt làm mặc định
                   </button>
                 )}
               </div>
@@ -131,7 +131,7 @@ export default function AddressesPage() {
                 onClick={() => handleDelete(addr.id)}
                 className="text-xs font-semibold text-status-error hover:underline flex items-center gap-1"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Remove
+                <Trash2 className="w-3.5 h-3.5" /> Xóa
               </button>
             </div>
           </div>
@@ -143,18 +143,18 @@ export default function AddressesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div onClick={() => setIsModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
           <div className="relative z-10 w-full max-w-lg bg-surface rounded-modal p-6 shadow-modal border border-border space-y-4">
-            <h3 className="text-lg font-bold uppercase text-foreground">Add New Address</h3>
+            <h3 className="text-lg font-bold uppercase text-foreground">Thêm địa chỉ mới</h3>
 
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <Input
-                  label="Full Name"
+                  label="Họ và tên"
                   required
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 />
                 <Input
-                  label="Phone"
+                  label="Số điện thoại"
                   required
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -163,19 +163,19 @@ export default function AddressesPage() {
 
               <div className="grid grid-cols-3 gap-3">
                 <Input
-                  label="Province / City"
+                  label="Tỉnh / Thành phố"
                   required
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
                 />
                 <Input
-                  label="District"
+                  label="Quận / Huyện"
                   required
                   value={formData.district}
                   onChange={(e) => setFormData({ ...formData, district: e.target.value })}
                 />
                 <Input
-                  label="Ward"
+                  label="Phường / Xã"
                   required
                   value={formData.ward}
                   onChange={(e) => setFormData({ ...formData, ward: e.target.value })}
@@ -183,7 +183,7 @@ export default function AddressesPage() {
               </div>
 
               <Input
-                label="Street Address Line"
+                label="Địa chỉ chi tiết"
                 required
                 value={formData.addressLine}
                 onChange={(e) => setFormData({ ...formData, addressLine: e.target.value })}
@@ -198,16 +198,16 @@ export default function AddressesPage() {
                   className="rounded"
                 />
                 <label htmlFor="def" className="text-xs font-medium text-foreground cursor-pointer">
-                  Set as default shipping address
+                  Đặt làm địa chỉ giao hàng mặc định
                 </label>
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Cancel
+                  Hủy
                 </Button>
                 <Button type="submit" isLoading={isSaving}>
-                  Save Address
+                  Lưu địa chỉ
                 </Button>
               </div>
             </form>

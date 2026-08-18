@@ -99,9 +99,9 @@ export default function CheckoutPage() {
         setDiscountAmount(res.data.discountAmount);
         setFreeShipping(res.data.freeShipping);
         setAppliedCoupon(res.data.code);
-        toast.success(res.data.message || `Coupon '${res.data.code}' applied!`);
+        toast.success(res.data.message || `Đã áp dụng mã giảm giá '${res.data.code}'!`);
       } else {
-        toast.error(res.message || 'Invalid coupon code');
+        toast.error(res.message || 'Mã giảm giá không hợp lệ');
       }
     } finally {
       setIsValidatingCoupon(false);
@@ -119,7 +119,7 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async () => {
     if (!isAuthenticated) {
-      toast.error('Please sign in or create an account to complete checkout');
+      toast.error('Vui lòng đăng nhập hoặc tạo tài khoản để hoàn tất thanh toán');
       router.push('/login?redirect=/checkout');
       return;
     }
@@ -128,7 +128,7 @@ export default function CheckoutPage() {
     if (selectedAddressId !== 'NEW') {
       const found = savedAddresses.find((a) => a.id === selectedAddressId);
       if (!found) {
-        toast.error('Please select a valid shipping address');
+        toast.error('Vui lòng chọn địa chỉ giao hàng hợp lệ');
         return;
       }
       shippingAddress = {
@@ -142,7 +142,7 @@ export default function CheckoutPage() {
       };
     } else {
       if (!newAddress.fullName || !newAddress.phone || !newAddress.addressLine) {
-        toast.error('Please fill in all recipient name, phone, and delivery address details');
+        toast.error('Vui lòng điền đầy đủ họ tên người nhận, số điện thoại và địa chỉ giao hàng');
         return;
       }
       shippingAddress = newAddress;
@@ -161,13 +161,13 @@ export default function CheckoutPage() {
       if (res.success && res.data) {
         const order = res.data;
         clearCart();
-        toast.success(`Order #${order.orderNumber} placed successfully!`);
+        toast.success(`Đặt đơn #${order.orderNumber} thành công!`);
         router.push(`/checkout/success?orderNumber=${order.orderNumber}&orderId=${order.id}`);
       } else {
-        toast.error(res.message || 'Failed to place order. Please check stock or details.');
+        toast.error(res.message || 'Không thể đặt hàng. Vui lòng kiểm tra tồn kho hoặc thông tin đơn.');
       }
     } catch (err: any) {
-      toast.error(err.message || 'Server checkout error');
+      toast.error(err.message || 'Lỗi máy chủ khi thanh toán');
     } finally {
       setIsPlacingOrder(false);
     }
@@ -176,10 +176,10 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12 py-24 text-center space-y-6">
-        <h1 className="text-2xl font-black uppercase text-foreground">Your bag is empty</h1>
-        <p className="text-xs text-foreground-muted">Please add products to your cart before proceeding to checkout.</p>
+        <h1 className="text-2xl font-black uppercase text-foreground">Giỏ hàng của bạn đang trống</h1>
+        <p className="text-xs text-foreground-muted">Vui lòng thêm sản phẩm vào giỏ trước khi thanh toán.</p>
         <Link href="/products">
-          <Button size="md">Explore Products</Button>
+          <Button size="md">Khám phá sản phẩm</Button>
         </Link>
       </div>
     );
@@ -190,14 +190,14 @@ export default function CheckoutPage() {
       <div className="flex items-center justify-between pb-6 border-b border-border">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground">
-            SECURE CHECKOUT
+            THANH TOÁN AN TOÀN
           </h1>
           <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted mt-1">
-            256-Bit Encrypted Athlete Checkout
+            Thanh toán được mã hóa 256-bit
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs font-bold text-status-success">
-          <Lock className="w-4 h-4" /> SSL Encrypted
+          <Lock className="w-4 h-4" /> Mã hóa SSL
         </div>
       </div>
 
@@ -211,7 +211,7 @@ export default function CheckoutPage() {
                 1
               </span>
               <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-                Shipping Address
+                Địa chỉ giao hàng
               </h2>
             </div>
 
@@ -231,7 +231,7 @@ export default function CheckoutPage() {
                       <span className="text-xs font-bold text-foreground">{addr.fullName}</span>
                       {addr.isDefault && (
                         <span className="text-[10px] font-bold bg-black text-white px-2 py-0.5 rounded-full">
-                          Default
+                          Mặc định
                         </span>
                       )}
                     </div>
@@ -251,7 +251,7 @@ export default function CheckoutPage() {
                   }`}
                 >
                   <Plus className="w-4 h-4" />
-                  <span className="text-xs uppercase font-bold">Use New Address</span>
+                  <span className="text-xs uppercase font-bold">Dùng địa chỉ mới</span>
                 </div>
               </div>
             )}
@@ -260,36 +260,36 @@ export default function CheckoutPage() {
               <div className="p-6 rounded-card border border-border bg-bg-secondary space-y-4 pt-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label="Recipient Full Name"
+                    label="Họ và tên người nhận"
                     required
                     value={newAddress.fullName}
                     onChange={(e) => setNewAddress({ ...newAddress, fullName: e.target.value })}
-                    placeholder="e.g. David Nguyen"
+                    placeholder="Ví dụ: Nguyễn Văn An"
                   />
                   <Input
-                    label="Phone Number"
+                    label="Số điện thoại"
                     required
                     value={newAddress.phone}
                     onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
-                    placeholder="e.g. 0987654321"
+                    placeholder="Ví dụ: 0987654321"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <Input
-                    label="Province / City"
+                    label="Tỉnh / Thành phố"
                     required
                     value={newAddress.province}
                     onChange={(e) => setNewAddress({ ...newAddress, province: e.target.value })}
                   />
                   <Input
-                    label="District"
+                    label="Quận / Huyện"
                     required
                     value={newAddress.district}
                     onChange={(e) => setNewAddress({ ...newAddress, district: e.target.value })}
                   />
                   <Input
-                    label="Ward"
+                    label="Phường / Xã"
                     required
                     value={newAddress.ward}
                     onChange={(e) => setNewAddress({ ...newAddress, ward: e.target.value })}
@@ -297,11 +297,11 @@ export default function CheckoutPage() {
                 </div>
 
                 <Input
-                  label="Street Address Line"
+                  label="Địa chỉ chi tiết"
                   required
                   value={newAddress.addressLine}
                   onChange={(e) => setNewAddress({ ...newAddress, addressLine: e.target.value })}
-                  placeholder="e.g. 123 Le Loi Street, Apex Tower Suite 402"
+                  placeholder="Ví dụ: 123 đường Lê Lợi, phường Bến Nghé"
                 />
               </div>
             )}
@@ -314,7 +314,7 @@ export default function CheckoutPage() {
                 2
               </span>
               <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-                Shipping Speed
+                Phương thức giao hàng
               </h2>
             </div>
 
@@ -331,15 +331,15 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-black" />
                     <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                      Standard Delivery
+                      Giao hàng tiêu chuẩn
                     </span>
                   </div>
                   <span className="text-xs text-foreground-muted mt-1 block">
-                    Estimated 2–4 Business Days
+                    Dự kiến 2–4 ngày làm việc
                   </span>
                 </div>
                 <span className="text-xs font-bold text-foreground">
-                  {freeShipping || subtotal >= 500000 ? 'FREE' : '30,000đ'}
+                  {freeShipping || subtotal >= 500000 ? 'MIỄN PHÍ' : '30.000đ'}
                 </span>
               </div>
 
@@ -355,11 +355,11 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-black" />
                     <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                      APEX Express Priority
+                      APEX giao hỏa tốc
                     </span>
                   </div>
                   <span className="text-xs text-foreground-muted mt-1 block">
-                    Guaranteed 1–2 Business Days
+                    Dự kiến 1–2 ngày làm việc
                   </span>
                 </div>
                 <span className="text-xs font-bold text-foreground">60,000đ</span>
@@ -374,7 +374,7 @@ export default function CheckoutPage() {
                 3
               </span>
               <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-                Payment Option
+                Phương thức thanh toán
               </h2>
             </div>
 
@@ -388,8 +388,8 @@ export default function CheckoutPage() {
                 }`}
               >
                 <Banknote className="w-5 h-5 text-black" />
-                <div className="text-xs font-bold uppercase text-foreground">Cash on Delivery (COD)</div>
-                <p className="text-[11px] text-foreground-muted">Pay securely upon receiving your parcel.</p>
+                <div className="text-xs font-bold uppercase text-foreground">Thanh toán khi nhận hàng (COD)</div>
+                <p className="text-[11px] text-foreground-muted">Thanh toán an toàn khi nhận kiện hàng.</p>
               </div>
 
               <div
@@ -402,7 +402,7 @@ export default function CheckoutPage() {
               >
                 <CreditCard className="w-5 h-5 text-black" />
                 <div className="text-xs font-bold uppercase text-foreground">Visa / MasterCard</div>
-                <p className="text-[11px] text-foreground-muted">Instant 256-bit gateway authorization.</p>
+                <p className="text-[11px] text-foreground-muted">Xác thực tức thời qua cổng thanh toán mã hóa 256-bit.</p>
               </div>
 
               <div
@@ -415,7 +415,7 @@ export default function CheckoutPage() {
               >
                 <ShieldCheck className="w-5 h-5 text-black" />
                 <div className="text-xs font-bold uppercase text-foreground">VNPay / MoMo QR</div>
-                <p className="text-[11px] text-foreground-muted">Scan QR with Banking or MoMo App.</p>
+                <p className="text-[11px] text-foreground-muted">Quét mã QR bằng ứng dụng ngân hàng hoặc MoMo.</p>
               </div>
             </div>
           </section>
@@ -423,13 +423,13 @@ export default function CheckoutPage() {
           {/* Delivery Instructions Note */}
           <div className="space-y-2 pt-2">
             <label className="text-xs font-bold uppercase tracking-wider text-foreground-secondary">
-              Delivery Notes (Optional)
+              Ghi chú giao hàng (không bắt buộc)
             </label>
             <input
               type="text"
               value={orderNote}
               onChange={(e) => setOrderNote(e.target.value)}
-              placeholder="e.g. Leave package with front desk concierge"
+              placeholder="Ví dụ: Giao tại quầy lễ tân"
               className="w-full h-11 px-4 text-xs font-medium rounded-input border border-border bg-surface focus:outline-none focus:border-black"
             />
           </div>
@@ -439,7 +439,7 @@ export default function CheckoutPage() {
         <div className="lg:col-span-5 space-y-6">
           <div className="p-6 rounded-card bg-bg-secondary border border-border space-y-6">
             <h3 className="text-base font-bold uppercase tracking-wider text-foreground">
-              Review Items ({items.length})
+              Kiểm tra sản phẩm ({items.length})
             </h3>
 
             {/* Compact Item List */}
@@ -468,7 +468,7 @@ export default function CheckoutPage() {
                         {item.variant.product.name}
                       </h4>
                       <p className="text-[11px] text-foreground-muted">
-                        {item.variant.color.name} • {item.variant.size.name} • Qty: {item.quantity}
+                        {item.variant.color.name} • {item.variant.size.name} • Số lượng: {item.quantity}
                       </p>
                     </div>
                     <span className="text-xs font-bold text-foreground">
@@ -482,14 +482,14 @@ export default function CheckoutPage() {
             {/* Coupon Code Input */}
             <form onSubmit={handleApplyCoupon} className="space-y-2 pt-2 border-t border-border">
               <label className="text-xs font-semibold text-foreground-secondary uppercase tracking-wider flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5" /> Promotion Voucher
+                <Tag className="w-3.5 h-3.5" /> Mã giảm giá
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. WELCOME10"
+                  placeholder="Ví dụ: WELCOME10"
                   className="flex-1 h-10 px-3 rounded-btn border border-border bg-surface text-xs font-semibold uppercase focus:outline-none focus:border-black"
                 />
                 <Button
@@ -499,12 +499,12 @@ export default function CheckoutPage() {
                   isLoading={isValidatingCoupon}
                   className="text-xs font-bold uppercase"
                 >
-                  Apply
+                  Áp dụng
                 </Button>
               </div>
               {appliedCoupon && (
                 <div className="flex items-center gap-1.5 text-xs text-status-success font-semibold mt-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Voucher &apos;{appliedCoupon}&apos; applied
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Đã áp dụng mã &apos;{appliedCoupon}&apos;
                 </div>
               )}
             </form>
@@ -512,26 +512,26 @@ export default function CheckoutPage() {
             {/* Price Calculations */}
             <div className="space-y-2.5 pt-4 border-t border-border text-sm">
               <div className="flex justify-between text-foreground-secondary">
-                <span>Subtotal</span>
+                <span>Tạm tính</span>
                 <span className="font-semibold text-foreground">{formatVND(subtotal)}</span>
               </div>
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-status-success font-semibold">
-                  <span>Promotion Discount</span>
+                  <span>Giảm giá khuyến mãi</span>
                   <span>-{formatVND(discountAmount)}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-foreground-secondary">
-                <span>Shipping ({shippingMethod === ShippingMethod.EXPRESS ? 'Express' : 'Standard'})</span>
+                <span>Vận chuyển ({shippingMethod === ShippingMethod.EXPRESS ? 'hỏa tốc' : 'tiêu chuẩn'})</span>
                 <span className="font-semibold text-foreground">
-                  {calculatedShippingFee === 0 ? 'FREE' : formatVND(calculatedShippingFee)}
+                  {calculatedShippingFee === 0 ? 'MIỄN PHÍ' : formatVND(calculatedShippingFee)}
                 </span>
               </div>
 
               <div className="flex justify-between items-baseline pt-4 border-t border-border">
-                <span className="text-base font-bold text-foreground">Total</span>
+                <span className="text-base font-bold text-foreground">Tổng thanh toán</span>
                 <span className="text-2xl font-black text-foreground">
                   {formatVND(grandTotal)}
                 </span>
@@ -544,7 +544,7 @@ export default function CheckoutPage() {
               size="lg"
               className="w-full text-xs uppercase tracking-wider font-bold gap-2 h-14"
             >
-              {isPlacingOrder ? 'Processing Order...' : 'Place Order & Complete'} <ArrowRight className="w-4 h-4" />
+              {isPlacingOrder ? 'Đang xử lý đơn hàng...' : 'Đặt hàng & hoàn tất'} <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
         </div>

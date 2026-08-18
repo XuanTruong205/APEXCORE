@@ -50,9 +50,9 @@ export class AuthController {
   @ApiBearerAuth()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Logout and invalidate refresh tokens' })
-  async logout(@CurrentUser('id') userId: string) {
-    return this.authService.logout(userId);
+  @ApiOperation({ summary: 'Logout and invalidate the current session' })
+  async logout(@CurrentUser() user: User & { sessionId: string }) {
+    return this.authService.logout(user.id, user.sessionId);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -58,13 +58,13 @@ export default function OrdersPage() {
         <div className="w-14 h-14 rounded-full bg-bg-soft mx-auto flex items-center justify-center">
           <ShoppingBag className="w-7 h-7 text-foreground-muted" />
         </div>
-        <h3 className="text-base font-bold uppercase text-foreground">No orders yet</h3>
+        <h3 className="text-base font-bold uppercase text-foreground">Chưa có đơn hàng</h3>
         <p className="text-xs text-foreground-muted max-w-xs mx-auto">
-          You haven&apos;t placed any orders with APEXCORE yet. Discover high performance athletic drops today.
+          Bạn chưa đặt đơn hàng nào tại APEXCORE. Hãy khám phá các sản phẩm thể thao hiệu năng cao ngay hôm nay.
         </p>
         <Link href="/products">
           <Button size="md" className="text-xs uppercase font-bold tracking-wider">
-            Explore Products
+            Khám phá sản phẩm
           </Button>
         </Link>
       </div>
@@ -75,10 +75,10 @@ export default function OrdersPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
-          Order History ({orders.length})
+          Lịch sử đơn hàng ({orders.length})
         </h2>
         <p className="text-xs text-foreground-muted">
-          Track fulfillment status, view invoices, and request exchanges.
+          Theo dõi trạng thái xử lý, xem hóa đơn và gửi yêu cầu đổi trả.
         </p>
       </div>
 
@@ -125,7 +125,7 @@ export default function OrdersPage() {
                       {item.productName}
                     </p>
                     <p className="text-foreground-muted text-[11px]">
-                      {item.sizeName} • Qty: {item.quantity}
+                      {item.sizeName} • Số lượng: {item.quantity}
                     </p>
                   </div>
                 </div>
@@ -134,11 +134,11 @@ export default function OrdersPage() {
 
             <div className="flex justify-between items-center pt-2">
               <span className="text-xs text-foreground-muted">
-                Payment: {order.paymentMethod} ({order.paymentStatus})
+                Thanh toán: {order.paymentMethod} ({order.paymentStatus})
               </span>
               <Link href={`/account/orders/${order.id}`}>
                 <Button variant="outline" size="sm" className="text-xs uppercase font-bold tracking-wider gap-1.5">
-                  View Timeline & Invoice <ArrowRight className="w-3.5 h-3.5" />
+                  Xem tiến trình & hóa đơn <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>
             </div>

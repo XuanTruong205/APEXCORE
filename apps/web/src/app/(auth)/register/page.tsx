@@ -22,11 +22,11 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !email || !password) {
-      toast.error('Please fill in all required fields');
+      toast.error('Vui lòng điền đầy đủ các trường bắt buộc');
       return;
     }
     if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast.error('Mật khẩu phải có ít nhất 6 ký tự');
       return;
     }
 
@@ -35,10 +35,10 @@ export default function RegisterPage() {
     setIsLoading(false);
 
     if (res.success) {
-      toast.success('Account created successfully! Welcome to APEXCORE.');
+      toast.success('Tạo tài khoản thành công! Chào mừng bạn đến với APEXCORE.');
       router.push('/account/profile');
     } else {
-      toast.error(res.message || 'Registration failed');
+      toast.error(res.message || 'Đăng ký không thành công');
     }
   };
 
@@ -50,24 +50,24 @@ export default function RegisterPage() {
             APEX<span className="text-foreground-muted font-normal">CORE</span>
           </span>
           <h1 className="text-2xl font-black uppercase tracking-tight text-foreground">
-            CREATE ATHLETE ACCOUNT
+            TẠO TÀI KHOẢN
           </h1>
           <p className="text-xs text-foreground-muted">
-            Unlock exclusive drops, fast checkout, and personalized recommendations.
+            Nhận quyền mua sớm, thanh toán nhanh và gợi ý phù hợp với bạn.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Full Name"
+            label="Họ và tên"
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="David Nguyen"
+            placeholder="Nguyễn Văn An"
           />
 
           <Input
-            label="Email Address"
+            label="Địa chỉ email"
             type="email"
             required
             value={email}
@@ -76,7 +76,7 @@ export default function RegisterPage() {
           />
 
           <Input
-            label="Phone Number (Optional)"
+            label="Số điện thoại (không bắt buộc)"
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -84,12 +84,12 @@ export default function RegisterPage() {
           />
 
           <Input
-            label="Password"
+            label="Mật khẩu"
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimum 6 characters"
+            placeholder="Tối thiểu 6 ký tự"
           />
 
           <Button
@@ -98,14 +98,14 @@ export default function RegisterPage() {
             isLoading={isLoading}
             className="w-full text-xs uppercase tracking-wider font-bold h-12"
           >
-            Create Account <ArrowRight className="w-4 h-4 ml-2" />
+            Tạo tài khoản <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </form>
 
         <div className="text-center text-xs text-foreground-muted pt-2">
-          Already have an account?{' '}
+          Đã có tài khoản?{' '}
           <Link href="/login" className="font-bold text-foreground hover:underline">
-            Sign in
+            Đăng nhập
           </Link>
         </div>
       </div>

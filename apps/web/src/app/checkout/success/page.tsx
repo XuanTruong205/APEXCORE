@@ -27,11 +27,11 @@ function SuccessContent() {
   }, [orderId]);
 
   const timelineSteps = [
-    { title: 'Order Placed', status: 'completed', desc: 'Received & logged' },
-    { title: 'Confirmed', status: 'current', desc: 'Warehouse allocated' },
-    { title: 'Processing', status: 'upcoming', desc: 'Quality inspection' },
-    { title: 'In Transit', status: 'upcoming', desc: 'APEX Express' },
-    { title: 'Delivered', status: 'upcoming', desc: 'At your doorstep' },
+    { title: 'Đã đặt đơn', status: 'completed', desc: 'Đã tiếp nhận' },
+    { title: 'Đã xác nhận', status: 'current', desc: 'Đã phân bổ kho' },
+    { title: 'Đang xử lý', status: 'upcoming', desc: 'Kiểm tra chất lượng' },
+    { title: 'Đang vận chuyển', status: 'upcoming', desc: 'APEX Express' },
+    { title: 'Đã giao', status: 'upcoming', desc: 'Tại địa chỉ của bạn' },
   ];
 
   return (
@@ -41,13 +41,13 @@ function SuccessContent() {
           <CheckCircle2 className="w-8 h-8" />
         </div>
         <span className="text-xs font-mono font-bold tracking-widest text-status-success uppercase">
-          ORDER CONFIRMED & DISPATCHED
+          ĐƠN HÀNG ĐÃ ĐƯỢC XÁC NHẬN
         </span>
         <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground">
-          THANK YOU FOR YOUR ORDER
+          CẢM ƠN BẠN ĐÃ ĐẶT HÀNG
         </h1>
         <p className="text-xs sm:text-sm text-foreground-muted max-w-md mx-auto">
-          We&apos;ve sent a confirmation email with invoice details and shipment tracking link.
+          Chúng tôi đã gửi email xác nhận gồm thông tin hóa đơn và liên kết theo dõi giao hàng.
         </p>
       </div>
 
@@ -56,19 +56,19 @@ function SuccessContent() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-4 border-b border-border">
           <div>
             <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">
-              Order Number
+              Mã đơn hàng
             </span>
             <p className="text-lg font-black text-foreground font-mono">{orderNumber}</p>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-semibold bg-zinc-900 text-white px-3 py-1 rounded-full">
-            <ShieldCheck className="w-3.5 h-3.5" /> Authenticity Verified
+            <ShieldCheck className="w-3.5 h-3.5" /> Đã xác minh chính hãng
           </div>
         </div>
 
         {/* Visual Timeline */}
         <div className="space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Fulfillment Timeline
+            Tiến trình xử lý đơn hàng
           </span>
           <div className="grid grid-cols-5 gap-2 pt-2">
             {timelineSteps.map((step, idx) => (
@@ -95,19 +95,19 @@ function SuccessContent() {
         {orderId ? (
           <Link href={`/account/orders/${orderId}`}>
             <Button size="lg" className="text-xs uppercase tracking-wider font-bold gap-2">
-              Track Order <ArrowRight className="w-4 h-4" />
+              Theo dõi đơn hàng <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
         ) : (
           <Link href="/account/orders">
             <Button size="lg" className="text-xs uppercase tracking-wider font-bold gap-2">
-              View My Orders <ArrowRight className="w-4 h-4" />
+              Xem đơn hàng của tôi <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
         )}
         <Link href="/products">
           <Button variant="outline" size="lg" className="text-xs uppercase tracking-wider font-bold">
-            Continue Shopping
+            Tiếp tục mua sắm
           </Button>
         </Link>
       </div>
@@ -117,7 +117,7 @@ function SuccessContent() {
 
 export default function CheckoutSuccessPage() {
   return (
-    <Suspense fallback={<div className="p-16 text-center">Loading order confirmation...</div>}>
+    <Suspense fallback={<div className="p-16 text-center">Đang tải xác nhận đơn hàng...</div>}>
       <SuccessContent />
     </Suspense>
   );

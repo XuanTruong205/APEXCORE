@@ -73,7 +73,7 @@ export class ProductsController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete product (Admin only)' })
+  @ApiOperation({ summary: 'Archive product (Admin only)' })
   async delete(@Param('id') id: string) {
     return this.productsService.delete(id);
   }

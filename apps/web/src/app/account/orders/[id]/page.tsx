@@ -40,7 +40,7 @@ export default function OrderDetailPage() {
       if (res.success && res.data) {
         setOrder(res.data);
       } else {
-        toast.error('Order not found');
+        toast.error('Không tìm thấy đơn hàng');
         router.push('/account/orders');
       }
       setIsLoading(false);
@@ -50,7 +50,7 @@ export default function OrderDetailPage() {
 
   const handleCancelOrder = async () => {
     if (!cancelReason.trim()) {
-      toast.error('Please enter a cancellation reason');
+      toast.error('Vui lòng nhập lý do hủy đơn');
       return;
     }
 
@@ -61,11 +61,11 @@ export default function OrderDetailPage() {
       });
 
       if (res.success && res.data) {
-        toast.success('Order cancelled successfully. Stock has been restored.');
+        toast.success('Đã hủy đơn hàng. Tồn kho đã được hoàn lại.');
         setOrder(res.data);
         setIsCancelModalOpen(false);
       } else {
-        toast.error(res.message || 'Failed to cancel order');
+        toast.error(res.message || 'Không thể hủy đơn hàng');
       }
     } finally {
       setIsCancelling(false);
@@ -73,16 +73,16 @@ export default function OrderDetailPage() {
   };
 
   if (isLoading || !order) {
-    return <div className="p-16 text-center text-xs text-foreground-muted">Loading order details...</div>;
+    return <div className="p-16 text-center text-xs text-foreground-muted">Đang tải chi tiết đơn hàng...</div>;
   }
 
   const steps = [
-    { key: OrderStatus.PENDING, label: 'Order Placed' },
-    { key: OrderStatus.CONFIRMED, label: 'Confirmed' },
-    { key: OrderStatus.PROCESSING, label: 'Processing' },
-    { key: OrderStatus.READY_TO_SHIP, label: 'Packed' },
-    { key: OrderStatus.SHIPPING, label: 'In Transit' },
-    { key: OrderStatus.DELIVERED, label: 'Delivered' },
+    { key: OrderStatus.PENDING, label: 'Đã đặt đơn' },
+    { key: OrderStatus.CONFIRMED, label: 'Đã xác nhận' },
+    { key: OrderStatus.PROCESSING, label: 'Đang xử lý' },
+    { key: OrderStatus.READY_TO_SHIP, label: 'Đã đóng gói' },
+    { key: OrderStatus.SHIPPING, label: 'Đang vận chuyển' },
+    { key: OrderStatus.DELIVERED, label: 'Đã giao' },
   ];
 
   const currentStepIdx = steps.findIndex((s) => s.key === order.status);
@@ -98,13 +98,13 @@ export default function OrderDetailPage() {
             href="/account/orders"
             className="text-xs font-bold text-foreground-muted hover:text-black flex items-center gap-1.5 mb-2"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Orders
+            <ArrowLeft className="w-3.5 h-3.5" /> Quay lại đơn hàng
           </Link>
           <h1 className="text-xl sm:text-2xl font-black uppercase text-foreground">
-            Order #{order.orderNumber}
+            Đơn hàng #{order.orderNumber}
           </h1>
           <p className="text-xs text-foreground-muted mt-0.5">
-            Placed on {formatDate(order.createdAt)} • Payment: {order.paymentMethod}
+            Đặt ngày {formatDate(order.createdAt)} • Thanh toán: {order.paymentMethod}
           </p>
         </div>
 
@@ -116,7 +116,7 @@ export default function OrderDetailPage() {
               size="sm"
               className="text-xs font-bold text-status-error border-red-200 hover:bg-red-50 uppercase"
             >
-              Cancel Order
+              Hủy đơn hàng
             </Button>
           )}
         </div>
@@ -125,13 +125,13 @@ export default function OrderDetailPage() {
       {/* Visual Tracking Progress Bar */}
       <div className="p-6 rounded-card border border-border bg-surface space-y-6">
         <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
-          Fulfillment Timeline
+          Tiến trình xử lý đơn hàng
         </h2>
 
         {isCancelled ? (
           <div className="p-4 rounded-card bg-red-50 border border-red-200 flex items-center gap-3 text-status-error text-xs font-bold">
             <XCircle className="w-5 h-5 flex-shrink-0" />
-            <span>This order was cancelled. {order.note}</span>
+            <span>Đơn hàng này đã bị hủy. {order.note}</span>
           </div>
         ) : (
           <div className="grid grid-cols-6 gap-2">
@@ -168,11 +168,11 @@ export default function OrderDetailPage() {
         {order.shipment && (
           <div className="pt-4 border-t border-border flex flex-col sm:flex-row justify-between text-xs text-foreground-secondary gap-2">
             <div>
-              <span className="text-foreground-muted font-medium">Carrier: </span>
+              <span className="text-foreground-muted font-medium">Đơn vị vận chuyển: </span>
               <span className="font-bold text-foreground">{order.shipment.carrier}</span>
             </div>
             <div>
-              <span className="text-foreground-muted font-medium">Tracking #: </span>
+              <span className="text-foreground-muted font-medium">Mã theo dõi: </span>
               <span className="font-mono font-bold text-foreground">{order.shipment.trackingNumber}</span>
             </div>
           </div>
@@ -184,7 +184,7 @@ export default function OrderDetailPage() {
         {/* Left: Items Snapshot */}
         <div className="lg:col-span-8 p-6 rounded-card border border-border bg-surface space-y-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            Purchased Items ({order.items.length})
+            Sản phẩm đã mua ({order.items.length})
           </h3>
 
           <div className="divide-y divide-border">
@@ -220,7 +220,7 @@ export default function OrderDetailPage() {
           {/* Shipping Address */}
           <div className="p-6 rounded-card border border-border bg-surface space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Delivery Address
+              Địa chỉ giao hàng
             </h3>
             <div className="text-xs text-foreground-secondary leading-relaxed">
               <p className="font-bold text-foreground">{order.shippingAddress.fullName}</p>
@@ -235,27 +235,27 @@ export default function OrderDetailPage() {
           {/* Invoice Summary */}
           <div className="p-6 rounded-card border border-border bg-bg-secondary space-y-3 text-xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Payment Summary
+              Tóm tắt thanh toán
             </h3>
             <div className="space-y-2 pt-2 border-t border-border">
               <div className="flex justify-between text-foreground-secondary">
-                <span>Subtotal</span>
+                <span>Tạm tính</span>
                 <span className="font-semibold text-foreground">{formatVND(order.subtotal)}</span>
               </div>
               {order.discount > 0 && (
                 <div className="flex justify-between text-status-success font-semibold">
-                  <span>Discount ({order.couponCode || 'Promo'})</span>
+                  <span>Giảm giá ({order.couponCode || 'Khuyến mãi'})</span>
                   <span>-{formatVND(order.discount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-foreground-secondary">
-                <span>Shipping Fee</span>
+                <span>Phí vận chuyển</span>
                 <span className="font-semibold text-foreground">
-                  {order.shippingFee === 0 ? 'FREE' : formatVND(order.shippingFee)}
+                  {order.shippingFee === 0 ? 'MIỄN PHÍ' : formatVND(order.shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between items-baseline pt-2 border-t border-border text-sm">
-                <span className="font-bold text-foreground">Grand Total</span>
+                <span className="font-bold text-foreground">Tổng thanh toán</span>
                 <span className="text-xl font-black text-foreground">{formatVND(order.total)}</span>
               </div>
             </div>
@@ -272,27 +272,27 @@ export default function OrderDetailPage() {
           />
           <div className="relative z-10 w-full max-w-md bg-surface rounded-modal p-6 shadow-modal border border-border space-y-4">
             <div className="flex items-center gap-2 text-status-error font-bold uppercase text-sm">
-              <AlertTriangle className="w-5 h-5" /> Cancel Order #{order.orderNumber}
+              <AlertTriangle className="w-5 h-5" /> Hủy đơn hàng #{order.orderNumber}
             </div>
             <p className="text-xs text-foreground-muted">
-              Are you sure you want to cancel this order? Stock will be restored and any active reservations released.
+              Bạn có chắc muốn hủy đơn hàng này? Tồn kho sẽ được hoàn lại và các lượt giữ hàng sẽ được giải phóng.
             </p>
             <div>
               <label className="text-xs font-bold uppercase tracking-wider block mb-1">
-                Reason for cancellation
+                Lý do hủy đơn
               </label>
               <textarea
                 required
                 rows={3}
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                placeholder="e.g. Ordered incorrect size, changed my mind"
+                placeholder="Ví dụ: Đặt nhầm cỡ, thay đổi quyết định"
                 className="w-full p-3 text-xs font-medium rounded-input border border-border bg-surface focus:outline-none focus:border-black"
               />
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <Button variant="outline" onClick={() => setIsCancelModalOpen(false)}>
-                Back
+                Quay lại
               </Button>
               <Button
                 variant="danger"
@@ -300,7 +300,7 @@ export default function OrderDetailPage() {
                 onClick={handleCancelOrder}
                 className="text-xs uppercase font-bold"
               >
-                Confirm Cancellation
+                Xác nhận hủy đơn
               </Button>
             </div>
           </div>

@@ -81,12 +81,12 @@ function ProductListingContent() {
   };
 
   const sportsList = [
-    { value: 'RUNNING', label: 'Running & Marathon' },
-    { value: 'FOOTBALL', label: 'Football' },
-    { value: 'BASKETBALL', label: 'Basketball' },
-    { value: 'TRAINING', label: 'Gym & Training' },
-    { value: 'LIFESTYLE', label: 'Lifestyle' },
-    { value: 'ACCESSORIES', label: 'Accessories' },
+    { value: 'RUNNING', label: 'Chạy bộ & Marathon' },
+    { value: 'FOOTBALL', label: 'Bóng đá' },
+    { value: 'BASKETBALL', label: 'Bóng rổ' },
+    { value: 'TRAINING', label: 'Gym & tập luyện' },
+    { value: 'LIFESTYLE', label: 'Phong cách thường ngày' },
+    { value: 'ACCESSORIES', label: 'Phụ kiện' },
   ];
 
   const shoeSizes = ['EU-39', 'EU-40', 'EU-41', 'EU-42', 'EU-43', 'EU-44', 'EU-45'];
@@ -105,10 +105,10 @@ function ProductListingContent() {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs font-medium text-foreground-muted mb-4">
         <Link href="/" className="hover:text-black">
-          Home
+          Trang chủ
         </Link>
         <span>/</span>
-        <span className="text-foreground">Catalog</span>
+        <span className="text-foreground">Danh mục</span>
         {selectedCategory && (
           <>
             <span>/</span>
@@ -128,9 +128,9 @@ function ProductListingContent() {
         <div>
           <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground">
             {selectedSport
-              ? `${selectedSport} GEAR`
+              ? `TRANG BỊ ${sportsList.find((sport) => sport.value === selectedSport)?.label || selectedSport}`
               : selectedBrand
-                ? `${selectedBrand.toUpperCase()} PERFORMANCE`
+                ? `HIỆU NĂNG ${selectedBrand.toUpperCase()}`
                 : selectedCategory
                   ? selectedCategory.toUpperCase()
                   : t('catalog.allProducts')}
@@ -178,7 +178,7 @@ function ProductListingContent() {
           </span>
           {selectedCategory && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Category: {selectedCategory}
+              Danh mục: {selectedCategory}
               <button onClick={() => updateFilter('category', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -186,7 +186,7 @@ function ProductListingContent() {
           )}
           {selectedBrand && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Brand: {selectedBrand}
+              Thương hiệu: {selectedBrand}
               <button onClick={() => updateFilter('brand', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -194,7 +194,7 @@ function ProductListingContent() {
           )}
           {selectedSport && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Sport: {selectedSport}
+              Môn thể thao: {selectedSport}
               <button onClick={() => updateFilter('sport', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -202,7 +202,7 @@ function ProductListingContent() {
           )}
           {selectedGender && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Gender: {selectedGender}
+              Giới tính: {selectedGender}
               <button onClick={() => updateFilter('gender', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -210,7 +210,7 @@ function ProductListingContent() {
           )}
           {selectedSize && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Size: {selectedSize}
+              Cỡ: {selectedSize}
               <button onClick={() => updateFilter('size', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -218,7 +218,7 @@ function ProductListingContent() {
           )}
           {searchTerm && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Search: &quot;{searchTerm}&quot;
+              Tìm kiếm: &quot;{searchTerm}&quot;
               <button onClick={() => updateFilter('search', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -468,7 +468,7 @@ function ProductListingContent() {
 
 export default function ProductListingPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center">Loading catalog...</div>}>
+    <Suspense fallback={<div className="p-12 text-center">Đang tải danh mục...</div>}>
       <ProductListingContent />
     </Suspense>
   );

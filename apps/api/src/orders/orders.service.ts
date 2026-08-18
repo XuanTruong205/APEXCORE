@@ -1,297 +1,218 @@
 import {
-  Injectable,
-  NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateOrderDto, UpdateOrderStatusDto, CancelOrderDto } from './dto/order.dto';
+import { randomUUID } from 'crypto';
+import { Prisma, InventoryReservationStatus } from '@prisma/client';
 import {
-  OrderStatus,
-  PaymentStatus,
-  PaymentMethod,
-  ShippingMethod,
-  CouponType,
-  InventoryTransactionType,
   NotificationType,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
 } from '@apexcore/types';
-import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CouponsService } from '../coupons/coupons.service';
+import { InventoryService } from '../inventory/inventory.service';
+import { PricingService } from '../pricing/pricing.service';
+import { CancelOrderDto, CreateOrderDto, UpdateOrderStatusDto } from './dto/order.dto';
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly pricing: PricingService;
+  private readonly coupons: CouponsService;
+  private readonly inventory: InventoryService;
 
-  async createOrder(userId: string, dto: CreateOrderDto) {
-    return this.prisma.$transaction(
-      async (tx) => {
-        // 1. Resolve order items
-        let itemsToOrder: { variantId: string; quantity: number }[] = [];
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() pricing?: PricingService,
+    @Optional() coupons?: CouponsService,
+    @Optional() inventory?: InventoryService,
+  ) {
+    this.pricing = pricing ?? new PricingService();
+    this.coupons = coupons ?? new CouponsService(prisma, this.pricing);
+    this.inventory = inventory ?? new InventoryService(prisma);
+  }
 
-        if (dto.items && dto.items.length > 0) {
-          itemsToOrder = dto.items;
-        } else {
-          // Pull from user's active cart
-          const cart = await tx.cart.findUnique({
-            where: { userId },
-            include: { items: true },
-          });
+  async createOrder(userId: string, dto: CreateOrderDto, idempotencyKey?: string) {
+    if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
+      throw new BadRequestException('A valid Idempotency-Key header is required');
+    }
 
-          if (!cart || cart.items.length === 0) {
-            throw new BadRequestException('Your shopping cart is empty');
-          }
+    const existing = await this.prisma.order.findFirst({
+      where: { userId, idempotencyKey },
+      include: { items: true, payment: true, shipment: true },
+    });
+    if (existing) return existing;
 
-          itemsToOrder = cart.items.map((i) => ({
-            variantId: i.variantId,
-            quantity: i.quantity,
-          }));
+    return this.runSerializable(async (tx) => {
+      const retried = await tx.order.findFirst({
+        where: { userId, idempotencyKey },
+        include: { items: true, payment: true, shipment: true },
+      });
+      if (retried) return retried;
+
+      const itemsToOrder = await this.resolveOrderLines(tx, userId, dto);
+      const seenVariants = new Set<string>();
+      for (const line of itemsToOrder) {
+        if (seenVariants.has(line.variantId)) {
+          throw new BadRequestException('An order cannot contain duplicate variant lines');
         }
+        seenVariants.add(line.variantId);
+      }
 
-        if (itemsToOrder.length === 0) {
-          throw new BadRequestException('No items specified for this order');
-        }
+      const snapshotItems: Array<{
+        productId: string;
+        variantId: string;
+        productName: string;
+        sku: string;
+        image: string;
+        colorName: string;
+        sizeName: string;
+        unitPrice: number;
+        quantity: number;
+        subtotal: number;
+      }> = [];
 
-        // 2. Validate and snapshot each variant
-        let subtotal = 0;
-        const snapshotItems: {
-          productId: string;
-          variantId: string;
-          productName: string;
-          sku: string;
-          image: string;
-          colorName: string;
-          sizeName: string;
-          unitPrice: number;
-          quantity: number;
-          subtotal: number;
-        }[] = [];
-
-        for (const item of itemsToOrder) {
-          const variant = await tx.productVariant.findUnique({
-            where: { id: item.variantId },
-            include: {
-              color: true,
-              size: true,
-              product: {
-                include: {
-                  images: { where: { isPrimary: true } },
-                },
-              },
-            },
-          });
-
-          if (!variant || variant.status !== 'ACTIVE' || variant.product.status !== 'ACTIVE') {
-            throw new BadRequestException(
-              `Item variant '${variant?.sku || item.variantId}' is currently unavailable`,
-            );
-          }
-
-          const availableStock = variant.stock - variant.reservedStock;
-          if (item.quantity > availableStock) {
-            throw new BadRequestException(
-              `Insufficient stock for '${variant.product.name} (${variant.color.name}, ${variant.size.name})'. Only ${availableStock} available.`,
-            );
-          }
-
-          const unitPrice =
-            variant.priceOverride ?? variant.product.salePrice ?? variant.product.basePrice;
-          const itemSubtotal = unitPrice * item.quantity;
-          subtotal += itemSubtotal;
-
-          const image =
-            variant.product.images[0]?.url ||
-            'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80';
-
-          snapshotItems.push({
-            productId: variant.productId,
-            variantId: variant.id,
-            productName: variant.product.name,
-            sku: variant.sku,
-            image,
-            colorName: variant.color.name,
-            sizeName: variant.size.name,
-            unitPrice,
-            quantity: item.quantity,
-            subtotal: itemSubtotal,
-          });
-
-          // Atomically decrement stock
-          const beforeQty = variant.stock;
-          const afterQty = beforeQty - item.quantity;
-
-          await tx.productVariant.update({
-            where: { id: variant.id },
-            data: {
-              stock: afterQty,
-              status: afterQty === 0 ? 'OUT_OF_STOCK' : 'ACTIVE',
-            },
-          });
-
-          // Record inventory transaction
-          await tx.inventoryTransaction.create({
-            data: {
-              variantId: variant.id,
-              type: InventoryTransactionType.ORDER,
-              quantity: -item.quantity,
-              beforeQuantity: beforeQty,
-              afterQuantity: afterQty,
-              referenceType: 'ORDER',
-              note: `Stock deducted for customer order`,
-            },
-          });
-        }
-
-        // 3. Handle Coupon & Discounts
-        let discount = 0;
-        let freeShipping = false;
-        let couponRecord = null;
-
-        if (dto.couponCode) {
-          couponRecord = await tx.coupon.findUnique({
-            where: { code: dto.couponCode.toUpperCase() },
-          });
-
-          if (couponRecord && couponRecord.active) {
-            const now = new Date();
-            const isValidDates = now >= couponRecord.startAt && now <= couponRecord.expiredAt;
-            const hasUsageRemaining = !couponRecord.usageLimit || couponRecord.usedCount < couponRecord.usageLimit;
-            const meetsMinimum = !couponRecord.minimumOrder || subtotal >= couponRecord.minimumOrder;
-
-            if (isValidDates && hasUsageRemaining && meetsMinimum) {
-              if (couponRecord.type === CouponType.PERCENTAGE) {
-                discount = (subtotal * couponRecord.value) / 100;
-                if (couponRecord.maximumDiscount && discount > couponRecord.maximumDiscount) {
-                  discount = couponRecord.maximumDiscount;
-                }
-              } else if (couponRecord.type === CouponType.FIXED_AMOUNT) {
-                discount = Math.min(couponRecord.value, subtotal);
-              } else if (couponRecord.type === CouponType.FREE_SHIPPING) {
-                freeShipping = true;
-              }
-
-              // Increment usage
-              await tx.coupon.update({
-                where: { id: couponRecord.id },
-                data: { usedCount: { increment: 1 } },
-              });
-            }
-          }
-        }
-
-        // 4. Calculate Shipping Fee
-        let shippingFee = dto.shippingMethod === ShippingMethod.EXPRESS ? 60000 : 30000;
-        if (freeShipping) {
-          shippingFee = 0;
-        }
-
-        const total = Math.max(0, subtotal - discount + shippingFee);
-
-        // 5. Generate unique Order Number: APX-YYYYMMDD-XXXXXX
-        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-        const orderNumber = `APX-${dateStr}-${randomSuffix}`;
-
-        // 6. Create Order
-        const order = await tx.order.create({
-          data: {
-            orderNumber,
-            userId,
-            status: OrderStatus.PENDING,
-            subtotal,
-            discount,
-            shippingFee,
-            total,
-            shippingAddress: dto.shippingAddress as unknown as Prisma.InputJsonValue,
-            shippingMethod: dto.shippingMethod,
-            paymentMethod: dto.paymentMethod,
-            paymentStatus:
-              dto.paymentMethod === PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING,
-            couponCode: couponRecord?.code || null,
-            note: dto.note || null,
-            items: {
-              create: snapshotItems,
-            },
-          },
+      for (const item of itemsToOrder) {
+        const variant = await tx.productVariant.findUnique({
+          where: { id: item.variantId },
           include: {
-            items: true,
+            color: true,
+            size: true,
+            product: { include: { images: { where: { isPrimary: true } } } },
           },
         });
-
-        // 7. Record Coupon Usage if applied
-        if (couponRecord && discount > 0) {
-          await tx.couponUsage.create({
-            data: {
-              couponId: couponRecord.id,
-              userId,
-              orderId: order.id,
-              discountAmount: discount,
-            },
-          });
+        if (!variant || variant.status !== 'ACTIVE' || variant.product.status !== 'ACTIVE') {
+          throw new BadRequestException(`Item '${variant?.sku ?? item.variantId}' is unavailable`);
         }
-
-        // 8. Create Payment Record
-        await tx.payment.create({
-          data: {
-            orderId: order.id,
-            method: dto.paymentMethod,
-            amount: total,
-            status:
-              dto.paymentMethod === PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING,
-          },
-        });
-
-        // 9. Create Shipment Tracking Record
-        const trackingNumber = `TRK-${orderNumber.replace('APX-', '')}`;
-        const estimatedDelivery = new Date();
-        estimatedDelivery.setDate(
-          estimatedDelivery.getDate() + (dto.shippingMethod === ShippingMethod.EXPRESS ? 2 : 4),
-        );
-
-        await tx.shipment.create({
-          data: {
-            orderId: order.id,
-            trackingNumber,
-            carrier: 'APEX Express Logistics',
-            status: 'LABEL_CREATED',
-            estimatedDelivery,
-          },
-        });
-
-        // 10. Clear user's Cart if checkout was from cart
-        if (!dto.items || dto.items.length === 0) {
-          const cart = await tx.cart.findUnique({ where: { userId } });
-          if (cart) {
-            await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-          }
+        const available = variant.stock - variant.reservedStock;
+        if (item.quantity > available) {
+          throw new BadRequestException(
+            `Insufficient stock for '${variant.product.name}'. Only ${available} available.`,
+          );
         }
-
-        // 11. Create In-App Notification
-        await tx.notification.create({
-          data: {
-            userId,
-            type: NotificationType.ORDER_CREATED,
-            title: 'Order Placed Successfully',
-            message: `Your order #${orderNumber} for ${total.toLocaleString('vi-VN')}đ has been placed and is pending confirmation.`,
-            data: { orderId: order.id, orderNumber },
-          },
+        const unitPrice =
+          variant.priceOverride ?? variant.product.salePrice ?? variant.product.basePrice;
+        snapshotItems.push({
+          productId: variant.productId,
+          variantId: variant.id,
+          productName: variant.product.name,
+          sku: variant.sku,
+          image:
+            variant.product.images[0]?.url ??
+            'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80',
+          colorName: variant.color.name,
+          sizeName: variant.size.name,
+          unitPrice,
+          quantity: item.quantity,
+          subtotal: unitPrice * item.quantity,
         });
+      }
 
-        return order;
-      },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        timeout: 15000,
-      },
-    );
+      const rawSubtotal = snapshotItems.reduce((sum, item) => sum + item.subtotal, 0);
+      const coupon = dto.couponCode
+        ? await this.coupons.resolveForCheckout(userId, dto.couponCode, rawSubtotal, tx)
+        : null;
+      const quote = this.pricing.quote({
+        lines: snapshotItems.map(({ unitPrice, quantity }) => ({ unitPrice, quantity })),
+        shippingMethod: dto.shippingMethod,
+        coupon: coupon
+          ? {
+              type: coupon.type as any,
+              value: coupon.value,
+              maximumDiscount: coupon.maximumDiscount,
+            }
+          : null,
+      });
+
+      const now = new Date();
+      const paymentExpiresAt =
+        dto.paymentMethod === PaymentMethod.COD
+          ? null
+          : new Date(now.getTime() + 15 * 60 * 1000);
+      const orderNumber = `APX-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID()
+        .replace(/-/g, '')
+        .slice(0, 10)
+        .toUpperCase()}`;
+
+      const order = await tx.order.create({
+        data: {
+          orderNumber,
+          idempotencyKey,
+          userId,
+          status: OrderStatus.PENDING,
+          subtotal: quote.subtotal,
+          discount: quote.discount,
+          shippingFee: quote.shippingFee,
+          total: quote.total,
+          shippingAddress: dto.shippingAddress as unknown as Prisma.InputJsonValue,
+          shippingMethod: dto.shippingMethod,
+          paymentMethod: dto.paymentMethod,
+          paymentStatus:
+            dto.paymentMethod === PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING,
+          couponCode: coupon?.code ?? null,
+          note: dto.note ?? null,
+          paymentExpiresAt,
+          items: { create: snapshotItems },
+        },
+        include: { items: true },
+      });
+
+      const reservationExpiry = paymentExpiresAt ?? new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      await this.inventory.reserve(tx, order.id, itemsToOrder, reservationExpiry);
+      if (dto.paymentMethod === PaymentMethod.COD) {
+        await this.inventory.commit(tx, order.id);
+      }
+
+      if (coupon) {
+        await this.coupons.consume(tx, coupon.id, userId, order.id, quote.discount);
+      }
+
+      await tx.payment.create({
+        data: {
+          orderId: order.id,
+          method: dto.paymentMethod,
+          amount: quote.total,
+          status:
+            dto.paymentMethod === PaymentMethod.COD ? PaymentStatus.UNPAID : PaymentStatus.PENDING,
+        },
+      });
+      await tx.orderStatusHistory.create({
+        data: { orderId: order.id, toStatus: OrderStatus.PENDING, actorId: userId },
+      });
+      await tx.notification.create({
+        data: {
+          userId,
+          type: NotificationType.ORDER_CREATED,
+          title: 'Order Placed Successfully',
+          message: `Order #${orderNumber} for ${quote.total.toLocaleString('vi-VN')}đ was created.`,
+          data: { orderId: order.id, orderNumber },
+        },
+      });
+      await tx.outboxEvent.create({
+        data: {
+          orderId: order.id,
+          topic: 'order.created',
+          payload: { orderId: order.id, orderNumber, userId },
+        },
+      });
+
+      if (!dto.items?.length) {
+        const cart = await tx.cart.findUnique({ where: { userId } });
+        if (cart) await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      }
+
+      return order;
+    });
   }
 
   async getUserOrders(userId: string) {
     return this.prisma.order.findMany({
       where: { userId },
-      include: {
-        items: true,
-        payment: true,
-        shipment: true,
-      },
+      include: { items: true, payment: true, shipment: true },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -303,105 +224,40 @@ export class OrdersService {
         items: true,
         payment: true,
         shipment: true,
-        user: {
-          select: { id: true, fullName: true, email: true, phone: true },
-        },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+        user: { select: { id: true, fullName: true, email: true, phone: true } },
       },
     });
-
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
-
-    if (order.userId !== userId) {
-      throw new ForbiddenException('Unauthorized access to this order');
-    }
-
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.userId !== userId) throw new ForbiddenException('Unauthorized access to this order');
     return order;
   }
 
   async cancelOrder(userId: string, orderId: string, dto: CancelOrderDto) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.runSerializable(async (tx) => {
       const order = await tx.order.findUnique({
         where: { id: orderId },
-        include: { items: true, payment: true },
+        include: { payment: true, couponUsage: true },
       });
-
       if (!order || order.userId !== userId) {
         throw new NotFoundException('Order not found or unauthorized');
       }
-
-      // Customer can only cancel when PENDING or CONFIRMED
-      if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.CONFIRMED) {
-        throw new BadRequestException(
-          `Cannot cancel order with status '${order.status}'. Please contact customer support.`,
-        );
+      if (![OrderStatus.PENDING, OrderStatus.CONFIRMED].includes(order.status as OrderStatus)) {
+        throw new BadRequestException(`Cannot cancel order with status '${order.status}'`);
       }
-
-      // Restore variant stock
-      for (const item of order.items) {
-        const variant = await tx.productVariant.findUnique({
-          where: { id: item.variantId },
-        });
-
-        if (variant) {
-          const beforeQty = variant.stock;
-          const afterQty = beforeQty + item.quantity;
-
-          await tx.productVariant.update({
-            where: { id: variant.id },
-            data: {
-              stock: afterQty,
-              status: 'ACTIVE',
-            },
-          });
-
-          await tx.inventoryTransaction.create({
-            data: {
-              variantId: variant.id,
-              type: InventoryTransactionType.CANCEL,
-              quantity: item.quantity,
-              beforeQuantity: beforeQty,
-              afterQuantity: afterQty,
-              referenceType: 'ORDER_CANCEL',
-              referenceId: order.id,
-              note: `Stock restored from cancelled order #${order.orderNumber}. Reason: ${dto.reason}`,
-            },
-          });
-        }
+      if (order.paymentStatus === PaymentStatus.PAID) {
+        throw new BadRequestException('Paid orders require the refund workflow');
       }
-
-      // Update Order & Payment
-      const updatedOrder = await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: OrderStatus.CANCELLED,
-          note: order.note ? `${order.note} | Cancel reason: ${dto.reason}` : `Cancel reason: ${dto.reason}`,
-        },
-        include: { items: true, payment: true, shipment: true },
-      });
-
-      if (order.payment) {
-        await tx.payment.update({
-          where: { id: order.payment.id },
-          data: {
-            status: PaymentStatus.CANCELLED,
-          },
-        });
-      }
-
-      return updatedOrder;
+      return this.cancelInTransaction(tx, order, dto.reason, userId);
     });
   }
 
   async findAllAdmin(page = 1, limit = 20, status?: OrderStatus, search?: string) {
-    const skip = (page - 1) * limit;
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const skip = (safePage - 1) * safeLimit;
     const where: Prisma.OrderWhereInput = {};
-
-    if (status) {
-      where.status = status;
-    }
-
+    if (status) where.status = status;
     if (search) {
       where.OR = [
         { orderNumber: { contains: search, mode: 'insensitive' } },
@@ -409,58 +265,49 @@ export class OrdersService {
         { user: { email: { contains: search, mode: 'insensitive' } } },
       ];
     }
-
     const [total, orders] = await Promise.all([
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({
         where,
         skip,
-        take: limit,
+        take: safeLimit,
         orderBy: { createdAt: 'desc' },
         include: {
           items: true,
           payment: true,
           shipment: true,
-          user: {
-            select: { id: true, fullName: true, email: true, phone: true },
-          },
+          user: { select: { id: true, fullName: true, email: true, phone: true } },
         },
       }),
     ]);
-
-    const totalPages = Math.ceil(total / limit);
-
+    const totalPages = Math.ceil(total / safeLimit);
     return {
       data: orders,
       meta: {
-        page,
-        limit,
+        page: safePage,
+        limit: safeLimit,
         total,
         totalPages,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
+        hasNextPage: safePage < totalPages,
+        hasPrevPage: safePage > 1,
       },
     };
   }
 
-  async updateOrderStatusAdmin(orderId: string, dto: UpdateOrderStatusDto) {
-    return this.prisma.$transaction(async (tx) => {
+  async updateOrderStatusAdmin(orderId: string, dto: UpdateOrderStatusDto, actorId?: string) {
+    return this.runSerializable(async (tx) => {
       const order = await tx.order.findUnique({
         where: { id: orderId },
-        include: { payment: true, shipment: true },
+        include: { payment: true, shipment: true, couponUsage: true },
       });
+      if (!order) throw new NotFoundException('Order not found');
 
-      if (!order) {
-        throw new NotFoundException('Order not found');
-      }
-
-      // Validate state machine transitions
       const validTransitions: Record<OrderStatus, OrderStatus[]> = {
         [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
         [OrderStatus.CONFIRMED]: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
         [OrderStatus.PROCESSING]: [OrderStatus.READY_TO_SHIP, OrderStatus.CANCELLED],
-        [OrderStatus.READY_TO_SHIP]: [OrderStatus.SHIPPING, OrderStatus.CANCELLED],
-        [OrderStatus.SHIPPING]: [OrderStatus.DELIVERED, OrderStatus.CANCELLED],
+        [OrderStatus.READY_TO_SHIP]: [OrderStatus.SHIPPING],
+        [OrderStatus.SHIPPING]: [OrderStatus.DELIVERED],
         [OrderStatus.DELIVERED]: [OrderStatus.COMPLETED, OrderStatus.RETURN_REQUESTED],
         [OrderStatus.COMPLETED]: [OrderStatus.RETURN_REQUESTED],
         [OrderStatus.CANCELLED]: [],
@@ -468,24 +315,59 @@ export class OrdersService {
         [OrderStatus.RETURNED]: [OrderStatus.REFUNDED],
         [OrderStatus.REFUNDED]: [],
       };
-
-      const allowed = validTransitions[order.status as OrderStatus];
-      if (!allowed || !allowed.includes(dto.status)) {
+      if (!validTransitions[order.status as OrderStatus]?.includes(dto.status)) {
         throw new BadRequestException(
           `Invalid state transition: Cannot change order from '${order.status}' to '${dto.status}'`,
         );
       }
 
-      const updated = await tx.order.update({
+      if (
+        dto.status === OrderStatus.CONFIRMED &&
+        order.paymentMethod !== PaymentMethod.COD &&
+        order.paymentStatus !== PaymentStatus.PAID
+      ) {
+        throw new BadRequestException('Online-payment orders can only be confirmed by a paid webhook');
+      }
+      if (dto.status === OrderStatus.CANCELLED) {
+        if (order.paymentStatus === PaymentStatus.PAID) {
+          throw new BadRequestException('Paid orders require the refund workflow');
+        }
+        return this.cancelInTransaction(tx, order, dto.note ?? 'Cancelled by operations', actorId);
+      }
+      if (dto.status === OrderStatus.SHIPPING) {
+        if (!order.shipment && (!dto.trackingNumber || !dto.carrier)) {
+          throw new BadRequestException('Carrier and tracking number are required before shipping');
+        }
+        if (dto.trackingNumber && dto.carrier) {
+          await tx.shipment.upsert({
+            where: { orderId },
+            create: {
+              orderId,
+              trackingNumber: dto.trackingNumber,
+              carrier: dto.carrier,
+              status: 'SHIPPING',
+              shippedAt: new Date(),
+            },
+            update: {
+              trackingNumber: dto.trackingNumber,
+              carrier: dto.carrier,
+              status: 'SHIPPING',
+              shippedAt: new Date(),
+            },
+          });
+        }
+      }
+
+      await tx.order.update({
         where: { id: orderId },
         data: {
           status: dto.status,
-          note: dto.note ? `${order.note || ''} | ${dto.note}` : order.note,
+          note: dto.note ? [order.note, dto.note].filter(Boolean).join(' | ') : order.note,
+          ...(dto.status === OrderStatus.DELIVERED && order.paymentMethod === PaymentMethod.COD
+            ? { paymentStatus: PaymentStatus.PAID }
+            : {}),
         },
-        include: { items: true, payment: true, shipment: true },
       });
-
-      // If delivered on COD, mark payment as PAID
       if (dto.status === OrderStatus.DELIVERED && order.paymentMethod === PaymentMethod.COD) {
         if (order.payment) {
           await tx.payment.update({
@@ -493,14 +375,22 @@ export class OrdersService {
             data: { status: PaymentStatus.PAID, paidAt: new Date() },
           });
         }
+        if (order.shipment) {
+          await tx.shipment.update({
+            where: { id: order.shipment.id },
+            data: { status: 'DELIVERED', deliveredAt: new Date() },
+          });
+        }
       }
-
-      // Notify customer
-      let notifTitle = `Order Status: ${dto.status}`;
-      if (dto.status === OrderStatus.CONFIRMED) notifTitle = 'Order Confirmed';
-      if (dto.status === OrderStatus.SHIPPING) notifTitle = 'Order On The Way';
-      if (dto.status === OrderStatus.DELIVERED) notifTitle = 'Order Delivered';
-
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: order.status,
+          toStatus: dto.status,
+          actorId,
+          note: dto.note,
+        },
+      });
       await tx.notification.create({
         data: {
           userId: order.userId,
@@ -510,13 +400,171 @@ export class OrdersService {
               : dto.status === OrderStatus.DELIVERED
                 ? NotificationType.ORDER_DELIVERED
                 : NotificationType.ORDER_CONFIRMED,
-          title: notifTitle,
-          message: `Your order #${order.orderNumber} status changed to ${dto.status}.`,
-          data: { orderId: order.id, status: dto.status },
+          title: `Order Status: ${dto.status}`,
+          message: `Order #${order.orderNumber} is now ${dto.status}.`,
+          data: { orderId, orderNumber: order.orderNumber, status: dto.status },
         },
       });
-
-      return updated;
+      await tx.outboxEvent.create({
+        data: {
+          orderId,
+          topic: 'order.status_changed',
+          payload: { orderId, from: order.status, to: dto.status },
+        },
+      });
+      return tx.order.findUnique({
+        where: { id: orderId },
+        include: { items: true, payment: true, shipment: true },
+      });
     });
+  }
+
+  async expirePendingPayments(limit = 100): Promise<{ expired: number }> {
+    const reservations = await this.prisma.inventoryReservation.findMany({
+      where: {
+        status: InventoryReservationStatus.ACTIVE,
+        expiresAt: { lte: new Date() },
+        order: { status: OrderStatus.PENDING, paymentStatus: PaymentStatus.PENDING },
+      },
+      select: { orderId: true },
+      distinct: ['orderId'],
+      take: Math.min(500, Math.max(1, limit)),
+    });
+    let expired = 0;
+    for (const { orderId } of reservations) {
+      const changed = await this.runSerializable(async (tx) => {
+        const order = await tx.order.findUnique({
+          where: { id: orderId },
+          include: { payment: true, couponUsage: true },
+        });
+        if (
+          !order ||
+          order.status !== OrderStatus.PENDING ||
+          order.paymentStatus !== PaymentStatus.PENDING
+        ) {
+          return false;
+        }
+        await this.inventory.release(tx, orderId, true);
+        await this.restoreCoupon(tx, order.couponUsage);
+        await tx.order.update({
+          where: { id: orderId },
+          data: { status: OrderStatus.CANCELLED, paymentStatus: PaymentStatus.CANCELLED },
+        });
+        if (order.payment) {
+          await tx.payment.update({
+            where: { id: order.payment.id },
+            data: { status: PaymentStatus.CANCELLED },
+          });
+        }
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId,
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            note: 'Payment window expired',
+          },
+        });
+        return true;
+      });
+      if (changed) expired += 1;
+    }
+    return { expired };
+  }
+
+  private async resolveOrderLines(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    dto: CreateOrderDto,
+  ): Promise<Array<{ variantId: string; quantity: number }>> {
+    if (dto.items?.length) return dto.items;
+    const cart = await tx.cart.findUnique({ where: { userId }, include: { items: true } });
+    if (!cart?.items.length) throw new BadRequestException('Your shopping cart is empty');
+    return cart.items.map(({ variantId, quantity }) => ({ variantId, quantity }));
+  }
+
+  private async cancelInTransaction(
+    tx: Prisma.TransactionClient,
+    order: {
+      id: string;
+      orderNumber: string;
+      userId: string;
+      status: string;
+      note: string | null;
+      payment: { id: string } | null;
+      couponUsage: { id: string; couponId: string } | null;
+    },
+    reason: string,
+    actorId?: string,
+  ) {
+    await this.inventory.release(tx, order.id);
+    await this.inventory.restoreCommitted(tx, order.id);
+    await this.restoreCoupon(tx, order.couponUsage);
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: OrderStatus.CANCELLED,
+        paymentStatus: PaymentStatus.CANCELLED,
+        note: [order.note, `Cancel reason: ${reason}`].filter(Boolean).join(' | '),
+      },
+    });
+    if (order.payment) {
+      await tx.payment.update({
+        where: { id: order.payment.id },
+        data: { status: PaymentStatus.CANCELLED },
+      });
+    }
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: order.id,
+        fromStatus: order.status as OrderStatus,
+        toStatus: OrderStatus.CANCELLED,
+        actorId,
+        note: reason,
+      },
+    });
+    await tx.outboxEvent.create({
+      data: {
+        orderId: order.id,
+        topic: 'order.cancelled',
+        payload: { orderId: order.id, reason },
+      },
+    });
+    return tx.order.findUnique({
+      where: { id: order.id },
+      include: { items: true, payment: true, shipment: true },
+    });
+  }
+
+  private async restoreCoupon(
+    tx: Prisma.TransactionClient,
+    usage: { id: string; couponId: string } | null,
+  ): Promise<void> {
+    if (!usage) return;
+    await tx.couponUsage.delete({ where: { id: usage.id } });
+    await tx.coupon.update({
+      where: { id: usage.couponId },
+      data: { usedCount: { decrement: 1 } },
+    });
+  }
+
+  private async runSerializable<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    let attempt = 0;
+    while (true) {
+      try {
+        return await this.prisma.$transaction(work, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          timeout: 15_000,
+        });
+      } catch (error) {
+        attempt += 1;
+        if (
+          attempt >= 3 ||
+          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          error.code !== 'P2034'
+        ) {
+          throw error;
+        }
+      }
+    }
   }
 }

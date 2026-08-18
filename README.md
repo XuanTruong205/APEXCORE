@@ -85,12 +85,30 @@ Nạp dữ liệu bao gồm: 32+ sản phẩm thể thao thực tế, các biế
 # Tạo Prisma Client
 npm run prisma:generate
 
-# Đẩy schema lên database (hoặc chạy migrate)
-npm run prisma:push
+# Phát triển cục bộ: tạo migration mới khi schema thay đổi
+npm run prisma:migrate -- --name <ten-thay-doi>
+
+# Triển khai môi trường dùng chung/production: chỉ áp dụng migration đã commit
+npm run prisma:migrate:deploy
 
 # Nạp dữ liệu seed chuẩn
 npm run seed
 ```
+
+## 🔒 Checklist triển khai production
+
+1. Sao chép `.env.example` thành `.env` trong môi trường triển khai, thay toàn bộ JWT secrets bằng hai giá trị khác nhau, dài tối thiểu 32 ký tự.
+2. Không dùng `prisma db push` ở production. Chạy `npm run prisma:migrate:deploy` trước khi API khởi động.
+3. Chỉ bật thanh toán online khi cả `PAYMENT_CHECKOUT_URL` và `PAYMENT_WEBHOOK_SECRET` đã được cấu hình. Webhook bắt buộc HMAC, kiểm tra transaction/order/amount và có idempotency event.
+4. Đặt `CORS_ORIGIN`, `APP_URL`, `TRUST_PROXY`, `ENABLE_SWAGGER` cho domain thật. Swagger nên tắt ở internet-facing production trừ khi được bảo vệ thêm.
+5. Khởi tạo monitoring bằng `GET /health/live` và `GET /health/ready`; readiness chỉ trả 200 khi PostgreSQL truy vấn được.
+6. Build image bằng `apps/api/Dockerfile` và `apps/web/Dockerfile`; image API chạy code đã build và Prisma client đã generate.
+
+Newsletter hiện ghi nhận consent và hỗ trợ unsubscribe. Việc gửi chiến dịch/email xác nhận phải được nối với nhà cung cấp email đã được đội vận hành phê duyệt; ứng dụng không phát mã giảm giá hay giả lập giao dịch email.
+
+## ✅ Pipeline chất lượng
+
+GitHub Actions chạy Prisma validation, kiểm tra migrations, build shared types, unit test, lint và build cả API/Web cho mọi pull request vào `master`. Dependabot kiểm tra dependency hằng tuần.
 
 ---
 
@@ -124,16 +142,16 @@ npm run dev:web
 | **REST API Base** | [http://localhost:4000/api/v1](http://localhost:4000/api/v1) | Backend REST API |
 | **Swagger API Docs**| [http://localhost:4000/api/docs](http://localhost:4000/api/docs) | Tài liệu OpenAPI tương tác |
 
-### 🔑 Tài Khoản Demo Sẵn Có:
+### 🔑 Tài Khoản Demo Sẵn Có (chỉ sau khi local seed):
 
 1. **Quản Trị Viên (Admin Demo)**:
    - **Email**: `admin@apexcore.com`
-   - **Mật khẩu**: `Admin@123456`
+   - **Mật khẩu**: Xem local seed, thay ngay sau khi khởi tạo môi trường.
    - *(Quyền hạn: Truy cập toàn bộ Admin Console, cập nhật trạng thái đơn, chỉnh kho, quản lý sản phẩm, voucher)*
 
 2. **Khách Hàng (Customer Demo)**:
    - **Email**: `customer@apexcore.com`
-   - **Mật khẩu**: `Customer@123456`
+   - **Mật khẩu**: Xem local seed, thay ngay sau khi khởi tạo môi trường.
    - *(Quyền hạn: Xem giỏ hàng, đặt hàng, quản lý sổ địa chỉ, lịch sử đơn hàng, viết review)*
 
 ### 🎟️ Mã Giảm Giá Đang Hoạt Động (Active Promo Codes):

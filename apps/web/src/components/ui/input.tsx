@@ -14,23 +14,23 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
+          <label className="text-sm font-semibold uppercase tracking-wider text-foreground-secondary">
             {label}
           </label>
         )}
         <input
           type={type}
           className={cn(
-            'flex h-11 w-full rounded-input border border-border bg-surface px-4 py-2 text-sm text-foreground placeholder:text-foreground-muted transition-all duration-200 focus:border-black focus:outline-none focus:ring-1 focus:ring-black disabled:cursor-not-allowed disabled:opacity-50',
+            'flex h-12 w-full rounded-input border border-border bg-surface px-4 py-2 text-base text-foreground placeholder:text-foreground-muted transition-[border-color,box-shadow] duration-200 focus:border-black focus:outline-none focus:ring-1 focus:ring-black disabled:cursor-not-allowed disabled:opacity-50',
             error && 'border-status-error focus:border-status-error focus:ring-status-error',
             className,
           )}
           ref={ref}
           {...props}
         />
-        {error && <p className="text-xs font-medium text-status-error">{error}</p>}
+        {error && <p className="text-sm font-medium text-status-error">{error}</p>}
         {helperText && !error && (
-          <p className="text-xs text-foreground-muted">{helperText}</p>
+          <p className="text-sm text-foreground-muted">{helperText}</p>
         )}
       </div>
     );
