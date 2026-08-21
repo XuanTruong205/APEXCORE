@@ -76,9 +76,9 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-bg-secondary border-t border-border mt-20">
+    <footer className="mt-20 border-t border-border bg-bg-secondary">
       {/* Newsletter Bar */}
-      <div className="border-b border-border bg-surface">
+      <div className="border-b border-border bg-brand-soft/40">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-12 py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-2">
@@ -110,12 +110,12 @@ export function Footer() {
                       aria-label="Địa chỉ email nhận bản tin"
                       aria-describedby={newsletterError ? 'newsletter-error' : undefined}
                       disabled={isSubmitting}
-                      className="h-12 min-w-0 flex-1 rounded-btn border border-border bg-surface px-4 text-sm text-foreground placeholder:text-foreground-muted focus:border-black focus:outline-none focus:ring-1 focus:ring-black disabled:opacity-60"
+                      className="h-12 min-w-0 flex-1 rounded-btn border border-border bg-surface px-4 text-sm text-foreground placeholder:text-foreground-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-btn bg-black px-6 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-zinc-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="fera-shimmer-button flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-btn bg-brand px-6 text-sm font-bold uppercase tracking-wider text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                       {isSubmitting ? 'Đang gửi' : t('home.subscribe')}
@@ -143,10 +143,10 @@ export function Footer() {
           <div className="col-span-2 md:col-span-4 lg:col-span-1 space-y-4">
             <Link href="/" className="inline-block">
               <span className="font-black text-2xl tracking-tighter uppercase text-foreground">
-                APEX<span className="text-foreground-muted font-normal">CORE</span>
+                APEX<span className="text-brand font-normal">CORE</span>
               </span>
             </Link>
-            <p className="text-xs text-foreground-secondary leading-relaxed">
+            <p className="text-sm text-foreground-secondary leading-relaxed">
               Giày, trang phục và dụng cụ thể thao hiệu năng cao được chế tác chính xác cho nhà vô địch lẫn người tập luyện mỗi ngày.
             </p>
           </div>
@@ -159,7 +159,7 @@ export function Footer() {
                 <li key={idx}>
                   <Link
                     href={link.href}
-                    className="text-xs font-medium text-foreground-secondary hover:text-black transition-colors"
+                    className="text-sm font-medium text-foreground-secondary transition-colors hover:text-brand"
                   >
                     {link.label}
                   </Link>
@@ -176,7 +176,7 @@ export function Footer() {
                 <li key={idx}>
                   <Link
                     href={link.href}
-                    className="text-xs font-medium text-foreground-secondary hover:text-black transition-colors"
+                    className="text-sm font-medium text-foreground-secondary transition-colors hover:text-brand"
                   >
                     {link.label}
                   </Link>
@@ -193,7 +193,7 @@ export function Footer() {
                 <li key={idx}>
                   <Link
                     href={link.href}
-                    className="text-xs font-medium text-foreground-secondary hover:text-black transition-colors"
+                    className="text-sm font-medium text-foreground-secondary transition-colors hover:text-brand"
                   >
                     {link.label}
                   </Link>
@@ -210,7 +210,7 @@ export function Footer() {
                 <li key={idx}>
                   <Link
                     href={link.href}
-                    className="text-xs font-medium text-foreground-secondary hover:text-black transition-colors"
+                    className="text-sm font-medium text-foreground-secondary transition-colors hover:text-brand"
                   >
                     {link.label}
                   </Link>
@@ -225,14 +225,14 @@ export function Footer() {
           <div>
             © {new Date().getFullYear()} APEXCORE. Bảo lưu mọi quyền. Đồ thể thao được thiết kế chuẩn xác.
           </div>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy" className="hover:text-black transition-colors">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
+            <Link href="/privacy" className="hover:text-foreground transition-colors">
               Thông báo riêng tư
             </Link>
-            <Link href="/terms" className="hover:text-black transition-colors">
+            <Link href="/terms" className="hover:text-foreground transition-colors">
               Điều khoản bán hàng
             </Link>
-            <Link href="/cookies" className="hover:text-black transition-colors">
+            <Link href="/cookies" className="hover:text-foreground transition-colors">
               Tùy chọn cookie
             </Link>
           </div>

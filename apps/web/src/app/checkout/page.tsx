@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -59,6 +59,8 @@ export default function CheckoutPage() {
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
+  const onlinePaymentsEnabled = process.env.NEXT_PUBLIC_ONLINE_PAYMENTS_ENABLED === 'true';
 
   useEffect(() => {
     async function loadUserData() {
@@ -118,6 +120,7 @@ export default function CheckoutPage() {
   const grandTotal = Math.max(0, subtotal - discountAmount + calculatedShippingFee);
 
   const handlePlaceOrder = async () => {
+    if (isPlacingOrder) return;
     if (!isAuthenticated) {
       toast.error('Vui lòng đăng nhập hoặc tạo tài khoản để hoàn tất thanh toán');
       router.push('/login?redirect=/checkout');
@@ -150,17 +153,43 @@ export default function CheckoutPage() {
 
     setIsPlacingOrder(true);
     try {
+      if (paymentMethod !== PaymentMethod.COD && !onlinePaymentsEnabled) {
+        toast.error('Thanh toán trực tuyến hiện chưa được kích hoạt. Vui lòng chọn COD.');
+        return;
+      }
+
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current = globalThis.crypto?.randomUUID?.()
+          ?? `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
       const res = await api.post<any>('/orders', {
         shippingAddress,
         shippingMethod,
         paymentMethod,
         couponCode: appliedCoupon,
-        note: orderNote,
+        note: orderNote.trim() || undefined,
+      }, {
+        headers: { 'Idempotency-Key': idempotencyKeyRef.current },
       });
 
       if (res.success && res.data) {
         const order = res.data;
-        clearCart();
+        if (paymentMethod !== PaymentMethod.COD) {
+          const payment = await api.post<any>('/payments/create-intent', {
+            orderId: order.id,
+            method: paymentMethod,
+          });
+          if (!payment.success || !payment.data?.redirectUrl) {
+            toast.error(payment.message || 'Không thể mở cổng thanh toán. Vui lòng thử lại.');
+            return;
+          }
+          await clearCart();
+          window.location.assign(payment.data.redirectUrl);
+          return;
+        }
+
+        await clearCart();
+        idempotencyKeyRef.current = null;
         toast.success(`Đặt đơn #${order.orderNumber} thành công!`);
         router.push(`/checkout/success?orderNumber=${order.orderNumber}&orderId=${order.id}`);
       } else {
@@ -393,29 +422,35 @@ export default function CheckoutPage() {
               </div>
 
               <div
-                onClick={() => setPaymentMethod(PaymentMethod.CREDIT_CARD)}
+                onClick={() => onlinePaymentsEnabled && setPaymentMethod(PaymentMethod.CREDIT_CARD)}
+                aria-disabled={!onlinePaymentsEnabled}
                 className={`p-4 rounded-card border cursor-pointer transition-all space-y-2 ${
                   paymentMethod === PaymentMethod.CREDIT_CARD
                     ? 'border-black bg-zinc-50 shadow-subtle'
                     : 'border-border bg-surface hover:border-zinc-300'
-                }`}
+                } ${!onlinePaymentsEnabled ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 <CreditCard className="w-5 h-5 text-black" />
                 <div className="text-xs font-bold uppercase text-foreground">Visa / MasterCard</div>
-                <p className="text-[11px] text-foreground-muted">Xác thực tức thời qua cổng thanh toán mã hóa 256-bit.</p>
+                <p className="text-[11px] text-foreground-muted">
+                  {onlinePaymentsEnabled ? 'Xác thực tức thời qua cổng thanh toán mã hóa 256-bit.' : 'Sắp hỗ trợ.'}
+                </p>
               </div>
 
               <div
-                onClick={() => setPaymentMethod(PaymentMethod.VNPAY)}
+                onClick={() => onlinePaymentsEnabled && setPaymentMethod(PaymentMethod.VNPAY)}
+                aria-disabled={!onlinePaymentsEnabled}
                 className={`p-4 rounded-card border cursor-pointer transition-all space-y-2 ${
                   paymentMethod === PaymentMethod.VNPAY
                     ? 'border-black bg-zinc-50 shadow-subtle'
                     : 'border-border bg-surface hover:border-zinc-300'
-                }`}
+                } ${!onlinePaymentsEnabled ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 <ShieldCheck className="w-5 h-5 text-black" />
                 <div className="text-xs font-bold uppercase text-foreground">VNPay / MoMo QR</div>
-                <p className="text-[11px] text-foreground-muted">Quét mã QR bằng ứng dụng ngân hàng hoặc MoMo.</p>
+                <p className="text-[11px] text-foreground-muted">
+                  {onlinePaymentsEnabled ? 'Quét mã QR bằng ứng dụng ngân hàng hoặc MoMo.' : 'Sắp hỗ trợ.'}
+                </p>
               </div>
             </div>
           </section>

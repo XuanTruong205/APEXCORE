@@ -1,28 +1,31 @@
+@import '../styles/fonts.css';
+@import '../styles/theme.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 6.7%;
+    --background: 150 7% 97.5%;
+    --foreground: 210 12% 9.4%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 6.7%;
+    --card-foreground: 210 12% 9.4%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6.7%;
-    --primary: 0 0% 6.7%;
+    --popover-foreground: 210 12% 9.4%;
+    --primary: 210 12% 9.4%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 97.3%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 91.8%;
-    --input: 0 0% 91.8%;
-    --ring: 0 0% 6.7%;
+    --secondary: 195 13% 94.1%;
+    --secondary-foreground: 210 12% 12%;
+    --muted: 195 11% 94.7%;
+    --muted-foreground: 208 7% 44%;
+    --accent: 195 11% 94.7%;
+    --accent-foreground: 210 12% 12%;
+    --destructive: 210 12% 29%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 200 13% 88%;
+    --input: 200 13% 88%;
+    --ring: 210 12% 9.4%;
     --radius: 0.75rem;
   }
 
@@ -40,6 +43,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-body);
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     font-size: 1rem;
     line-height: 1.5;
@@ -47,7 +51,7 @@
   }
 
   ::selection {
-    background-color: #111111;
+    background-color: #516171;
     color: #ffffff;
   }
 }
@@ -74,7 +78,7 @@
 /* Luxury card and subtle hover utilities */
 @layer utilities {
   .subtle-ring {
-    @apply ring-1 ring-black/[0.08] focus:ring-2 focus:ring-black;
+    @apply ring-1 ring-foreground/[0.08] focus:ring-2 focus:ring-brand;
   }
 
   .text-balance {
@@ -82,9 +86,71 @@
   }
 
   .glass-header {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(248 249 248 / 0.78));
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 -1px 0 rgb(21 24 27 / 0.08);
+  }
+
+  .section-kicker {
+    color: #516171;
+    font-family: var(--font-geist), Inter, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    color: #15181b;
+    font-size: clamp(1.9rem, 3vw, 3.25rem);
+    font-weight: 900;
+    letter-spacing: -0.055em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+
+  /* Kept as CSS utilities so the accent remains available during dev-server config reloads. */
+  .bg-brand {
+    background-color: #516171;
+  }
+
+  .bg-brand-soft {
+    background-color: #eaf0f3;
+  }
+
+  .bg-brand-soft\/40 {
+    background-color: rgb(234 240 243 / 0.4);
+  }
+
+  .text-brand {
+    color: #516171;
+  }
+
+  .after\:bg-brand::after {
+    background-color: #516171;
+  }
+
+  .hover\:bg-brand-hover:hover {
+    background-color: #394553;
+  }
+
+  .hover\:bg-brand:hover {
+    background-color: #516171;
+  }
+
+  .hover\:bg-brand-soft:hover {
+    background-color: #eaf0f3;
+  }
+
+  .hover\:text-brand:hover,
+  .group:hover .group-hover\:text-brand {
+    color: #516171;
+  }
+
+  .hover\:border-brand:hover {
+    border-color: #516171;
   }
 
   .apex-interactive-card {
@@ -94,10 +160,100 @@
       border-color 180ms ease;
   }
 
+  /* FeralUI-inspired interaction utilities: tactile but restrained for commerce. */
+  .fera-hologram {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .fera-hologram::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.32;
+    background:
+      radial-gradient(circle at var(--holo-x, 68%) var(--holo-y, 30%), rgb(219 231 239 / 0.72), transparent 17%),
+      linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.34) 45%, rgb(81 97 113 / 0.2) 53%, transparent 66%);
+    mix-blend-mode: screen;
+    transition: opacity 220ms ease;
+  }
+
+  .fera-hologram::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  }
+
+  .fera-hologram-copy {
+    position: relative;
+    z-index: 3;
+  }
+
+  .fera-hologram-media {
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .fera-sheen {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .fera-sheen::after {
+    content: '';
+    position: absolute;
+    inset: -30%;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(112deg, transparent 42%, rgb(255 255 255 / 0.48) 49%, transparent 56%);
+    transform: translate3d(-44%, 0, 0) skewX(-16deg);
+    transition:
+      transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 180ms ease;
+  }
+
+  .fera-shimmer-button {
+    background-image: linear-gradient(112deg, #15181b 0%, #516171 42%, #aebac3 51%, #516171 60%, #15181b 100%);
+    background-position: 100% 0;
+    background-size: 230% 100%;
+    transition:
+      background-position 520ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms ease,
+      transform 220ms ease;
+  }
+
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .apex-interactive-card:hover {
       transform: translate3d(0, -4px, 0);
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.09);
+    }
+
+    .fera-hologram:hover::before {
+      opacity: 0.68;
+    }
+
+    .fera-hologram:hover .fera-hologram-media {
+      transform: scale(1.025);
+    }
+
+    .group:hover .fera-sheen::after,
+    .fera-sheen:hover::after {
+      opacity: 1;
+      transform: translate3d(44%, 0, 0) skewX(-16deg);
+    }
+
+    .fera-shimmer-button:hover {
+      background-position: 0 0;
+      box-shadow: 0 14px 28px rgb(81 97 113 / 0.22);
+      transform: translate3d(0, -1px, 0);
     }
   }
 
@@ -139,5 +295,12 @@
 
   .apex-reveal {
     animation: none;
+  }
+
+  .fera-hologram::before,
+  .fera-sheen::after,
+  .fera-hologram-media,
+  .fera-shimmer-button {
+    transition: none;
   }
 }

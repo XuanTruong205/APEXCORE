@@ -9,6 +9,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkAuth = useAuthStore((s) => s.checkAuth);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const fetchCart = useCartStore((s) => s.fetchCart);
+  const resetCart = useCartStore((s) => s.resetCart);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
 
   useEffect(() => {
@@ -19,8 +20,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isAuthenticated) {
       fetchCart();
       fetchWishlist();
+    } else {
+      resetCart();
     }
-  }, [isAuthenticated, fetchCart, fetchWishlist]);
+  }, [isAuthenticated, fetchCart, fetchWishlist, resetCart]);
 
   return <>{children}</>;
 }

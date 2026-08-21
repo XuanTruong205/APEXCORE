@@ -7,6 +7,7 @@ import { Search, X, ArrowRight, Loader2 } from 'lucide-react';
 import { api } from '../../lib/api-client';
 import { Product } from '@apexcore/types';
 import { formatVND } from '../../lib/utils';
+import { SPORT_LABELS } from '../../lib/product-labels';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -82,7 +83,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity duration-200 animate-fade-in"
+        className="fixed inset-0 bg-primary/60 backdrop-blur-md transition-opacity duration-200 animate-fade-in"
       />
 
       {/* Search Container */}
@@ -161,7 +162,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         </div>
                         <div className="flex-1 min-w-0">
                           <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wider block">
-                            {product.brand?.name} • {product.sport}
+                            {product.brand?.name} • {SPORT_LABELS[product.sport]}
                           </span>
                           <h4 className="text-xs font-bold text-foreground truncate">
                             {product.name}
@@ -186,7 +187,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   <button
                     key={tag}
                     onClick={() => setSearchTerm(tag)}
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-bg-soft hover:bg-black hover:text-white transition-all duration-150 border border-border"
+                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-bg-soft hover:bg-primary hover:text-white transition-all duration-150 border border-border"
                   >
                     {tag}
                   </button>

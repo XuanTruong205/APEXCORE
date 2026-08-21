@@ -20,6 +20,7 @@ import { formatVND, formatDate, cn } from '../../../../lib/utils';
 import { Badge } from '../../../../components/ui/badge';
 import { Button } from '../../../../components/ui/button';
 import { toast } from 'sonner';
+import { PAYMENT_METHOD_LABELS } from '../../../../lib/product-labels';
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -104,7 +105,7 @@ export default function OrderDetailPage() {
             Đơn hàng #{order.orderNumber}
           </h1>
           <p className="text-xs text-foreground-muted mt-0.5">
-            Đặt ngày {formatDate(order.createdAt)} • Thanh toán: {order.paymentMethod}
+            Đặt ngày {formatDate(order.createdAt)} • Thanh toán: {PAYMENT_METHOD_LABELS[order.paymentMethod as import('@apexcore/types').PaymentMethod]}
           </p>
         </div>
 
@@ -114,7 +115,7 @@ export default function OrderDetailPage() {
               onClick={() => setIsCancelModalOpen(true)}
               variant="outline"
               size="sm"
-              className="text-xs font-bold text-status-error border-red-200 hover:bg-red-50 uppercase"
+              className="text-xs font-bold text-status-error border-border-strong hover:bg-surface-subtle uppercase"
             >
               Hủy đơn hàng
             </Button>
@@ -129,7 +130,7 @@ export default function OrderDetailPage() {
         </h2>
 
         {isCancelled ? (
-          <div className="p-4 rounded-card bg-red-50 border border-red-200 flex items-center gap-3 text-status-error text-xs font-bold">
+          <div className="p-4 rounded-card bg-surface-subtle border border-border-strong flex items-center gap-3 text-status-error text-xs font-bold">
             <XCircle className="w-5 h-5 flex-shrink-0" />
             <span>Đơn hàng này đã bị hủy. {order.note}</span>
           </div>

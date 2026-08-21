@@ -17,6 +17,7 @@ interface CartState {
   updateQuantity: (itemId: string, quantity: number) => Promise<{ success: boolean; message?: string }>;
   removeItem: (itemId: string) => Promise<{ success: boolean; message?: string }>;
   clearCart: () => Promise<void>;
+  resetCart: () => void;
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
@@ -30,6 +31,14 @@ export const useCartStore = create<CartState>((set, get) => ({
   openDrawer: () => set({ isDrawerOpen: true }),
   closeDrawer: () => set({ isDrawerOpen: false }),
   toggleDrawer: () => set((s) => ({ isDrawerOpen: !s.isDrawerOpen })),
+  resetCart: () => set({
+    cart: null,
+    items: [],
+    subtotal: 0,
+    itemCount: 0,
+    isLoading: false,
+    isDrawerOpen: false,
+  }),
 
   fetchCart: async () => {
     try {
@@ -44,10 +53,10 @@ export const useCartStore = create<CartState>((set, get) => ({
           isLoading: false,
         });
       } else {
-        set({ isLoading: false });
+        get().resetCart();
       }
     } catch {
-      set({ isLoading: false });
+      get().resetCart();
     }
   },
 
@@ -62,11 +71,11 @@ export const useCartStore = create<CartState>((set, get) => ({
           itemCount: res.data.itemCount || 0,
           isDrawerOpen: true, // Automatically open drawer for instant positive feedback
         });
-        return { success: true, message: 'Added to cart' };
+        return { success: true, message: 'Đã thêm vào giỏ hàng' };
       }
-      return { success: false, message: res.message || 'Failed to add item' };
+      return { success: false, message: res.message || 'Không thể thêm sản phẩm vào giỏ hàng' };
     } catch (err: any) {
-      return { success: false, message: err.message || 'Error adding item to cart' };
+      return { success: false, message: err.message || 'Đã xảy ra lỗi khi thêm sản phẩm vào giỏ hàng' };
     }
   },
 

@@ -9,6 +9,7 @@ import { formatVND, formatDate } from '../../../lib/utils';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { toast } from 'sonner';
+import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../../lib/product-labels';
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -48,7 +49,7 @@ export default function AdminOrdersPage() {
       });
 
       if (res.success) {
-        toast.success(`Đơn #${selectedOrder.orderNumber} đã chuyển sang trạng thái ${newStatus}`);
+        toast.success(`Đơn #${selectedOrder.orderNumber} đã chuyển sang trạng thái ${ORDER_STATUS_LABELS[newStatus]}`);
         setSelectedOrder(null);
         setStatusNote('');
         loadOrders();
@@ -113,7 +114,7 @@ export default function AdminOrdersPage() {
                     : 'text-foreground-secondary hover:text-black'
                 }`}
               >
-                {st}
+                {st === 'ALL' ? 'Tất cả' : ORDER_STATUS_LABELS[st as OrderStatus]}
               </button>
             ),
           )}
@@ -165,17 +166,17 @@ export default function AdminOrdersPage() {
                         {formatVND(order.total)}
                       </span>
                       <span className="text-[11px] text-foreground-muted">
-                        {order.items?.length || 0} items
+                        {order.items?.length || 0} sản phẩm
                       </span>
                     </td>
                     <td className="p-4">
-                      <span className="font-semibold block">{order.paymentMethod}</span>
+                      <span className="font-semibold block">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</span>
                       <span
                         className={`text-[10px] font-bold uppercase ${
                           order.paymentStatus === 'PAID' ? 'text-status-success' : 'text-amber-600'
                         }`}
                       >
-                        {order.paymentStatus}
+                        {PAYMENT_STATUS_LABELS[order.paymentStatus]}
                       </span>
                     </td>
                     <td className="p-4">
@@ -188,7 +189,7 @@ export default function AdminOrdersPage() {
                               : 'secondary'
                         }
                       >
-                        {order.status}
+                        {ORDER_STATUS_LABELS[order.status]}
                       </Badge>
                     </td>
                     <td className="p-4 text-right">
@@ -204,7 +205,7 @@ export default function AdminOrdersPage() {
                         </button>
                       ) : (
                         <span className="text-[11px] font-semibold text-foreground-muted">
-                          Terminal State
+                          Trạng thái cuối
                         </span>
                       )}
                     </td>
@@ -222,16 +223,16 @@ export default function AdminOrdersPage() {
           <div onClick={() => setSelectedOrder(null)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
           <div className="relative z-10 w-full max-w-md bg-surface rounded-modal p-6 shadow-modal border border-border space-y-4">
             <h3 className="text-base font-bold uppercase text-foreground">
-              Transition Order #{selectedOrder.orderNumber}
+              Chuyển trạng thái đơn #{selectedOrder.orderNumber}
             </h3>
             <p className="text-xs text-foreground-muted">
-              Current state: <strong className="text-black">{selectedOrder.status}</strong>
+              Trạng thái hiện tại: <strong className="text-black">{ORDER_STATUS_LABELS[selectedOrder.status as OrderStatus]}</strong>
             </p>
 
             <form onSubmit={handleUpdateStatus} className="space-y-4 text-xs">
               <div>
                 <label className="font-bold uppercase tracking-wider block mb-1">
-                  Next Valid State
+                  Trạng thái tiếp theo
                 </label>
                 <select
                   value={newStatus}
@@ -239,14 +240,14 @@ export default function AdminOrdersPage() {
                   className="w-full h-11 px-3 rounded-input border border-border bg-surface font-bold"
                 >
                   {getValidTransitions(selectedOrder.status).map((st) => (
-                    <option key={st} value={st}>{st}</option>
+                    <option key={st} value={st}>{ORDER_STATUS_LABELS[st]}</option>
                   ))}
                 </select>
               </div>
 
               <div>
                 <label className="font-bold uppercase tracking-wider block mb-1">
-                  Internal Ops Note
+                  Ghi chú nội bộ
                 </label>
                 <input
                   type="text"
@@ -262,7 +263,7 @@ export default function AdminOrdersPage() {
                   Hủy
                 </Button>
                 <Button type="submit" isLoading={isUpdating}>
-                  Confirm Transition
+                  Xác nhận chuyển trạng thái
                 </Button>
               </div>
             </form>

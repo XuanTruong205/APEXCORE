@@ -17,6 +17,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles, Public } from '../common/decorators/roles.decorator';
 import { Role } from '@apexcore/types';
+import { ProductStatus } from '@prisma/client';
 
 @ApiTags('Products')
 @Controller('products')
@@ -35,6 +36,15 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get all available filter facets (brands, categories, colors, sizes)' })
   async getFacets() {
     return this.productsService.getFacets();
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.STAFF)
+  @ApiBearerAuth()
+  @Get('admin/all')
+  @ApiOperation({ summary: 'List products of every status for administration' })
+  async findAllForAdmin(@Query('status') status?: ProductStatus) {
+    return this.productsService.findAllForAdmin(status);
   }
 
   @Public()

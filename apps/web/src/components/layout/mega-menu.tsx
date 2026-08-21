@@ -201,7 +201,7 @@ export function MegaMenu({ activeTab, onClose }: MegaMenuProps) {
                       <Link
                         href={link.href}
                         onClick={onClose}
-                        className="text-sm font-medium text-foreground-secondary hover:text-black transition-colors block"
+                        className="text-sm font-medium text-foreground-secondary hover:text-foreground transition-colors block"
                       >
                         {link.label}
                       </Link>

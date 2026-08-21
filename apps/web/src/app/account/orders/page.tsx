@@ -9,6 +9,7 @@ import { Order, OrderStatus } from '@apexcore/types';
 import { formatVND, formatDate } from '../../../lib/utils';
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
+import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../../lib/product-labels';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -97,7 +98,7 @@ export default function OrdersPage() {
               </div>
               <div className="flex items-center gap-3">
                 <Badge variant={getStatusBadgeVariant(order.status)}>
-                  {order.status}
+                  {ORDER_STATUS_LABELS[order.status]}
                 </Badge>
                 <span className="font-black text-sm text-foreground">
                   {formatVND(order.total)}
@@ -134,7 +135,7 @@ export default function OrdersPage() {
 
             <div className="flex justify-between items-center pt-2">
               <span className="text-xs text-foreground-muted">
-                Thanh toán: {order.paymentMethod} ({order.paymentStatus})
+                Thanh toán: {PAYMENT_METHOD_LABELS[order.paymentMethod]} ({PAYMENT_STATUS_LABELS[order.paymentStatus]})
               </span>
               <Link href={`/account/orders/${order.id}`}>
                 <Button variant="outline" size="sm" className="text-xs uppercase font-bold tracking-wider gap-1.5">

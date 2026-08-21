@@ -21,6 +21,7 @@ import { AdminModule } from './admin/admin.module';
 import { HealthModule } from './health/health.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
+import { CatalogImportModule } from './catalog-import/catalog-import.module';
 
 type Environment = Record<string, unknown>;
 
@@ -200,6 +201,7 @@ export function validateEnvironment(environment: Environment) {
     HealthModule,
     NotificationsModule,
     NewsletterModule,
+    CatalogImportModule,
     AuthModule,
     UsersModule,
     AddressesModule,

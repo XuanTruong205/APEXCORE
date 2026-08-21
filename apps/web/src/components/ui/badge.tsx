@@ -10,9 +10,9 @@ export function Badge({ className, variant = 'default', ...props }: BadgeProps) 
     default: 'bg-primary text-primary-foreground',
     secondary: 'bg-bg-soft text-foreground-secondary border border-border',
     outline: 'border border-border-strong text-foreground bg-transparent',
-    success: 'bg-green-50 text-status-success border border-green-200',
-    danger: 'bg-red-50 text-status-error border border-red-200',
-    sport: 'bg-black text-white font-mono text-[11px] uppercase tracking-wider',
+    success: 'bg-emerald-50 text-status-success border border-emerald-200',
+    danger: 'bg-surface-subtle text-status-error border border-border-strong',
+    sport: 'bg-primary text-white font-mono text-[11px] uppercase tracking-wider',
   };
 
   return (

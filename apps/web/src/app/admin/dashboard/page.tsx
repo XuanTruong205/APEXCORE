@@ -16,6 +16,7 @@ import { api } from '../../../lib/api-client';
 import { formatVND, formatDate } from '../../../lib/utils';
 import { Badge } from '../../../components/ui/badge';
 import { Skeleton } from '../../../components/ui/skeleton';
+import { ORDER_STATUS_LABELS } from '../../../lib/product-labels';
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState<any>(null);
@@ -184,7 +185,7 @@ export default function AdminDashboardPage() {
                     {formatVND(order.total)}
                   </span>
                   <Badge variant={order.status === 'DELIVERED' ? 'success' : 'secondary'}>
-                    {order.status}
+                    {ORDER_STATUS_LABELS[order.status as import('@apexcore/types').OrderStatus] || order.status}
                   </Badge>
                 </div>
               </div>

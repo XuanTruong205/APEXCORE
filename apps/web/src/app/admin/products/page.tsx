@@ -1,101 +1,73 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import { Plus, Search, Trash2, Edit2, Package, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Download, Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../../../lib/api-client';
-import { Product, Category, Brand, SportCategory, Gender, ProductStatus } from '@apexcore/types';
-import { formatVND, formatDate } from '../../../lib/utils';
+import { Product, Category, Brand, Color, ProductStatus, Size } from '@apexcore/types';
+import { formatVND } from '../../../lib/utils';
+import { GENDER_LABELS, PRODUCT_STATUS_LABELS, SPORT_LABELS } from '../../../lib/product-labels';
 import { Button } from '../../../components/ui/button';
-import { Input } from '../../../components/ui/input';
-import { Badge } from '../../../components/ui/badge';
+import { ProductFormModal } from '../../../components/admin/product-form-modal';
+import { DummyJsonImportModal } from '../../../components/admin/dummyjson-import-modal';
 import { toast } from 'sonner';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [colors, setColors] = useState<Color[]>([]);
+  const [sizes, setSizes] = useState<Size[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ProductStatus | 'ALL'>('ALL');
   const [isLoading, setIsLoading] = useState(true);
+  const [updatingProductId, setUpdatingProductId] = useState<string | null>(null);
 
-  // Create product modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    slug: '',
-    brandId: '',
-    categoryId: '',
-    sport: SportCategory.RUNNING,
-    gender: Gender.UNISEX,
-    description: '',
-    details: '',
-    materials: '',
-    basePrice: 2500000,
-    salePrice: undefined as number | undefined,
-    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1000&q=85',
-  });
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
-    const [prodRes, catRes, brandRes] = await Promise.all([
-      api.get<Product[]>('/products?limit=50'),
-      api.get<Category[]>('/categories'),
-      api.get<Brand[]>('/brands'),
+    const [prodRes, facetsRes] = await Promise.all([
+      api.get<Product[]>(`/products/admin/all${statusFilter === 'ALL' ? '' : `?status=${statusFilter}`}`),
+      api.get<{ brands: Brand[]; categories: Category[]; colors: Color[]; sizes: Size[] }>('/products/facets'),
     ]);
 
     if (prodRes.success && prodRes.data) setProducts(prodRes.data);
-    if (catRes.success && catRes.data) {
-      const cats = catRes.data;
-      setCategories(cats);
-      if (cats.length > 0) setFormData((f) => ({ ...f, categoryId: cats[0].id }));
-    }
-    if (brandRes.success && brandRes.data) {
-      const brs = brandRes.data;
-      setBrands(brs);
-      if (brs.length > 0) setFormData((f) => ({ ...f, brandId: brs[0].id }));
+    if (facetsRes.success && facetsRes.data) {
+      setCategories(facetsRes.data.categories);
+      setBrands(facetsRes.data.brands);
+      setColors(facetsRes.data.colors);
+      setSizes(facetsRes.data.sizes);
     }
     setIsLoading(false);
-  }
+  }, [statusFilter]);
 
   useEffect(() => {
     loadData();
-  }, []);
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.slug || !formData.brandId || !formData.categoryId) {
-      toast.error('Vui lòng điền đầy đủ các trường bắt buộc');
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const res = await api.post('/products', {
-        ...formData,
-        images: [{ url: formData.imageUrl, isPrimary: true, displayOrder: 0 }],
-      });
-
-      if (res.success) {
-        toast.success(`Đã tạo sản phẩm '${formData.name}'!`);
-        setIsModalOpen(false);
-        loadData();
-      } else {
-        toast.error(res.message || 'Không thể tạo sản phẩm');
-      }
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  }, [loadData]);
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete '${name}'?`)) return;
+    if (!confirm(`Bạn có chắc muốn xóa sản phẩm '${name}'?`)) return;
     const res = await api.delete(`/products/${id}`);
     if (res.success) {
       toast.success('Đã xóa sản phẩm');
       loadData();
     } else {
       toast.error(res.message || 'Không thể xóa sản phẩm đã có đơn hàng');
+    }
+  };
+
+  const handleStatusChange = async (product: Product, status: ProductStatus) => {
+    setUpdatingProductId(product.id);
+    const response = await api.patch(`/products/${product.id}`, { status });
+    setUpdatingProductId(null);
+
+    if (response.success) {
+      toast.success(`Đã chuyển '${product.name}' sang trạng thái ${PRODUCT_STATUS_LABELS[status]}`);
+      loadData();
+    } else {
+      toast.error(response.message || 'Không thể cập nhật trạng thái sản phẩm');
     }
   };
 
@@ -118,9 +90,14 @@ export default function AdminProductsPage() {
           </p>
         </div>
 
-        <Button onClick={() => setIsModalOpen(true)} size="sm" className="text-xs font-bold uppercase gap-1.5">
-          <Plus className="w-4 h-4" /> Add Product
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setIsImportModalOpen(true)} variant="outline" size="sm" className="text-xs font-bold uppercase gap-1.5">
+            <Download className="w-4 h-4" /> Nhập dữ liệu mẫu
+          </Button>
+          <Button onClick={() => setIsModalOpen(true)} size="sm" className="text-xs font-bold uppercase gap-1.5">
+            <Plus className="w-4 h-4" /> Thêm sản phẩm
+          </Button>
+        </div>
       </div>
 
       {/* Search Filter Bar */}
@@ -135,6 +112,19 @@ export default function AdminProductsPage() {
         />
       </div>
 
+      <div className="flex flex-wrap gap-2" aria-label="Lọc theo trạng thái sản phẩm">
+        {(['ALL', ...Object.values(ProductStatus)] as const).map((status) => (
+          <button
+            key={status}
+            type="button"
+            onClick={() => setStatusFilter(status)}
+            className={`rounded-full border px-3 py-2 text-xs font-bold transition-colors ${statusFilter === status ? 'border-brand bg-brand text-white' : 'border-border bg-surface text-foreground-secondary hover:border-brand hover:text-brand'}`}
+          >
+            {status === 'ALL' ? 'Tất cả' : PRODUCT_STATUS_LABELS[status]}
+          </button>
+        ))}
+      </div>
+
       {/* Products Table */}
       <div className="rounded-card border border-border bg-surface overflow-hidden">
         <div className="overflow-x-auto">
@@ -144,6 +134,7 @@ export default function AdminProductsPage() {
                 <th className="p-4">Chi tiết sản phẩm</th>
                 <th className="p-4">Môn thể thao</th>
                 <th className="p-4">Giá</th>
+                <th className="p-4">Trạng thái</th>
                 <th className="p-4">Biến thể / tồn kho</th>
                 <th className="p-4">Đánh giá</th>
                 <th className="p-4 text-right">Thao tác</th>
@@ -164,13 +155,13 @@ export default function AdminProductsPage() {
                         <div>
                           <span className="font-bold text-foreground block">{product.name}</span>
                           <span className="text-foreground-muted text-[11px]">
-                            {product.brand?.name} • {product.gender}
+                            {product.brand?.name} • {GENDER_LABELS[product.gender]}
                           </span>
                         </div>
                       </div>
                     </td>
                     <td className="p-4 font-bold uppercase text-[11px] text-foreground-secondary">
-                      {product.sport}
+                      {SPORT_LABELS[product.sport]}
                     </td>
                     <td className="p-4">
                       <span className="font-black text-foreground block">
@@ -183,20 +174,35 @@ export default function AdminProductsPage() {
                       )}
                     </td>
                     <td className="p-4">
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${product.status === ProductStatus.ACTIVE ? 'bg-green-50 text-status-success' : product.status === ProductStatus.DRAFT ? 'bg-amber-50 text-amber-700' : 'bg-bg-secondary text-foreground-secondary'}`}>
+                        {PRODUCT_STATUS_LABELS[product.status]}
+                      </span>
+                    </td>
+                    <td className="p-4">
                       <span className={`font-bold ${totalStock <= 5 ? 'text-status-error' : 'text-foreground'}`}>
-                        {totalStock} units
+                        {totalStock} sản phẩm
                       </span>
                       <span className="text-[11px] text-foreground-muted block">
-                        ({product.variants?.length || 0} variants)
+                        ({product.variants?.length || 0} biến thể)
                       </span>
                     </td>
                     <td className="p-4">
                       <span className="font-bold">{product.avgRating?.toFixed(1) || '5.0'} ★</span>
                       <span className="text-[11px] text-foreground-muted block">
-                        ({product.reviewCount || 0} reviews)
+                        ({product.reviewCount || 0} đánh giá)
                       </span>
                     </td>
                     <td className="p-4 text-right">
+                      {product.status === ProductStatus.DRAFT && (
+                        <button
+                          type="button"
+                          disabled={updatingProductId === product.id}
+                          onClick={() => handleStatusChange(product, ProductStatus.ACTIVE)}
+                          className="mr-2 rounded-btn bg-brand px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-brand/90 disabled:opacity-50"
+                        >
+                          {updatingProductId === product.id ? 'Đang lưu...' : 'Xuất bản'}
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDelete(product.id, product.name)}
                         className="text-status-error hover:underline font-semibold p-1"
@@ -207,141 +213,37 @@ export default function AdminProductsPage() {
                   </tr>
                 );
               })}
+              {!isLoading && filteredProducts.length === 0 && (
+                <tr><td colSpan={7} className="p-10 text-center text-sm text-foreground-muted">Không có sản phẩm ở trạng thái này.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Create Product Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div onClick={() => setIsModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div className="relative z-10 w-full max-w-2xl bg-surface rounded-modal p-6 shadow-modal border border-border max-h-[90vh] overflow-y-auto space-y-6">
-            <h3 className="text-lg font-bold uppercase text-foreground">Tạo sản phẩm mới</h3>
+        <ProductFormModal
+          brands={brands}
+          categories={categories}
+          colors={colors}
+          sizes={sizes}
+          onCategoryCreated={(category) => setCategories((current) => [...current, category])}
+          onClose={() => setIsModalOpen(false)}
+          onCreated={() => {
+            setIsModalOpen(false);
+            loadData();
+          }}
+        />
+      )}
 
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-4">
-                <Input
-                  label="Product Name"
-                  required
-                  value={formData.name}
-                  onChange={(e) => {
-                    setFormData({
-                      ...formData,
-                      name: e.target.value,
-                      slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-                    });
-                  }}
-                  placeholder="Apex Pro Court Runner"
-                />
-                <Input
-                  label="URL Slug"
-                  required
-                  value={formData.slug}
-                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Thương hiệu</label>
-                  <select
-                    value={formData.brandId}
-                    onChange={(e) => setFormData({ ...formData, brandId: e.target.value })}
-                    className="w-full h-11 px-3 rounded-input border border-border bg-surface font-semibold"
-                  >
-                    {brands.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Danh mục</label>
-                  <select
-                    value={formData.categoryId}
-                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                    className="w-full h-11 px-3 rounded-input border border-border bg-surface font-semibold"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Môn thể thao</label>
-                  <select
-                    value={formData.sport}
-                    onChange={(e) => setFormData({ ...formData, sport: e.target.value as any })}
-                    className="w-full h-11 px-3 rounded-input border border-border bg-surface font-semibold"
-                  >
-                    {Object.values(SportCategory).map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-bold uppercase tracking-wider block mb-1">Giới tính</label>
-                  <select
-                    value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value as any })}
-                    className="w-full h-11 px-3 rounded-input border border-border bg-surface font-semibold"
-                  >
-                    {Object.values(Gender).map((g) => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Input
-                  label="Base Price (VND)"
-                  type="number"
-                  required
-                  value={formData.basePrice}
-                  onChange={(e) => setFormData({ ...formData, basePrice: Number(e.target.value) })}
-                />
-                <Input
-                  label="Sale Price (VND, optional)"
-                  type="number"
-                  value={formData.salePrice || ''}
-                  onChange={(e) => setFormData({ ...formData, salePrice: e.target.value ? Number(e.target.value) : undefined })}
-                />
-              </div>
-
-              <Input
-                label="Product Image URL"
-                required
-                value={formData.imageUrl}
-                onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-              />
-
-              <div>
-                <label className="font-bold uppercase tracking-wider block mb-1">Mô tả</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Mô tả tính năng thiết kế và hiệu năng của sản phẩm..."
-                  className="w-full p-3 rounded-input border border-border bg-surface"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Hủy
-                </Button>
-                <Button type="submit" isLoading={isSaving}>
-                  Tạo sản phẩm
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {isImportModalOpen && (
+        <DummyJsonImportModal
+          onClose={() => setIsImportModalOpen(false)}
+          onImported={() => {
+            setIsImportModalOpen(false);
+            loadData();
+          }}
+        />
       )}
     </div>
   );

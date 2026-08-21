@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, User, Heart, ShoppingBag, Menu, ShieldCheck } from 'lucide-react';
 import { useCartStore } from '../../stores/use-cart-store';
@@ -13,6 +13,7 @@ import { MobileNav } from './mobile-nav';
 import { cn } from '../../lib/utils';
 
 export function Header() {
+  const scrollSentinelRef = useRef<HTMLSpanElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -27,14 +28,15 @@ export function Header() {
   const isAdmin = useAuthStore((s) => s.isAdmin);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const nextIsScrolled = window.scrollY > 20;
-      setIsScrolled((current) =>
-        current === nextIsScrolled ? current : nextIsScrolled,
-      );
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const sentinel = scrollSentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsScrolled(!entry.isIntersecting);
+    });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, []);
 
   const navItems = [
@@ -48,6 +50,11 @@ export function Header() {
 
   return (
     <>
+      <span
+        ref={scrollSentinelRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-5 h-px w-px"
+      />
       <header
         className={cn(
           'sticky top-0 left-0 right-0 z-40 w-full transition-all duration-300 border-b',
@@ -69,7 +76,7 @@ export function Header() {
 
             <Link href="/" className="flex items-center gap-2 group">
               <span className="font-black text-xl sm:text-2xl tracking-tighter uppercase text-foreground group-hover:opacity-80 transition-opacity">
-                APEX<span className="text-foreground-muted font-normal">CORE</span>
+                APEX<span className="text-brand font-normal">CORE</span>
               </span>
             </Link>
           </div>
@@ -87,8 +94,8 @@ export function Header() {
                   className={cn(
                     'text-xs xl:text-sm font-bold uppercase tracking-widest transition-colors duration-150 relative py-2',
                     activeMenu === item.menuKey
-                      ? 'text-black after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-black'
-                      : 'text-foreground-secondary hover:text-black',
+                      ? 'text-brand after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-brand'
+                      : 'text-foreground-secondary hover:text-brand',
                   )}
                 >
                   {item.label}
@@ -114,7 +121,7 @@ export function Header() {
             <button
               onClick={() => setIsSearchOpen(true)}
               aria-label="Tìm kiếm cửa hàng"
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-brand-soft hover:text-brand transition-colors"
             >
               <Search className="w-5 h-5" />
             </button>
@@ -123,11 +130,11 @@ export function Header() {
             <Link
               href="/account/wishlist"
               aria-label="Danh sách yêu thích"
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors relative"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-brand-soft hover:text-brand transition-colors relative"
             >
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 bg-status-error text-white font-bold text-[10px] rounded-full flex items-center justify-center">
+                <span className="absolute top-1 right-1 w-4 h-4 bg-brand text-white font-bold text-[10px] rounded-full flex items-center justify-center">
                   {wishlistCount}
                 </span>
               )}
@@ -137,7 +144,7 @@ export function Header() {
             <Link
               href={isAuthenticated ? '/account/profile' : '/login'}
               aria-label="Hồ sơ tài khoản"
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors flex items-center gap-1.5"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-brand-soft hover:text-brand transition-colors flex items-center gap-1.5"
             >
               <User className="w-5 h-5" />
               {isAuthenticated && (
@@ -151,11 +158,11 @@ export function Header() {
             <button
               onClick={openDrawer}
               aria-label="Giỏ hàng"
-              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-bg-soft transition-colors relative"
+              className="min-w-[44px] min-h-[44px] p-2.5 rounded-full text-foreground hover:bg-brand-soft hover:text-brand transition-colors relative"
             >
               <ShoppingBag className="w-5 h-5" />
               {itemCount > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 bg-black text-white font-bold text-[10px] rounded-full flex items-center justify-center animate-scale-in">
+                <span className="absolute top-1 right-1 w-4 h-4 bg-primary text-white font-bold text-[10px] rounded-full flex items-center justify-center animate-scale-in">
                   {itemCount}
                 </span>
               )}

@@ -90,7 +90,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               logout();
               router.push('/');
             }}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-btn text-xs font-bold uppercase tracking-wider text-status-error hover:bg-red-50 transition-colors mt-4"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-btn text-xs font-bold uppercase tracking-wider text-status-error hover:bg-surface-subtle transition-colors mt-4"
           >
             <LogOut className="w-4 h-4" />
             Đăng xuất

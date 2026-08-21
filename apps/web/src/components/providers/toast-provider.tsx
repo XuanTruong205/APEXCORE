@@ -7,19 +7,25 @@ export function ToastProvider() {
     <SonnerToaster
       position="bottom-right"
       closeButton
-      richColors
       visibleToasts={3}
       toastOptions={{
         duration: 4500,
         style: {
-          background: '#111111',
+          background: '#15181B',
           color: '#FFFFFF',
-          border: '1px solid #27272A',
+          border: '1px solid #303942',
           borderRadius: '12px',
           padding: '14px 18px',
           fontSize: '15px',
           fontWeight: 500,
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.2)',
+          boxShadow: '0 16px 40px rgba(21, 24, 27, 0.22)',
+        },
+        classNames: {
+          error: 'text-white',
+          success: 'text-white',
+          warning: 'text-white',
+          info: 'text-white',
+          closeButton: 'border-border-strong bg-white text-foreground',
         },
       }}
     />

@@ -13,6 +13,33 @@ import { Prisma, ProductStatus } from '@prisma/client';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findAllForAdmin(status?: ProductStatus) {
+    if (status && !Object.values(ProductStatus).includes(status)) {
+      throw new BadRequestException('Trạng thái sản phẩm không hợp lệ');
+    }
+
+    const products = await this.prisma.product.findMany({
+      where: status ? { status } : undefined,
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        brand: true,
+        category: true,
+        images: { orderBy: { displayOrder: 'asc' } },
+        variants: { include: { color: true, size: true } },
+        reviews: { where: { status: 'APPROVED' }, select: { rating: true } },
+      },
+    });
+
+    return products.map((product) => {
+      const reviewCount = product.reviews.length;
+      const avgRating = reviewCount
+        ? Number((product.reviews.reduce((total, review) => total + review.rating, 0) / reviewCount).toFixed(1))
+        : 0;
+      const { reviews, ...rest } = product;
+      return { ...rest, avgRating, reviewCount };
+    });
+  }
+
   async findAll(filters: ProductFilterDto) {
     const {
       page = 1,
@@ -168,7 +195,7 @@ export class ProductsService {
 
   async findBySlug(slug: string) {
     const product = await this.prisma.product.findUnique({
-      where: { slug },
+      where: { slug, status: ProductStatus.ACTIVE },
       include: {
         brand: true,
         category: {
@@ -178,6 +205,7 @@ export class ProductsService {
           orderBy: { displayOrder: 'asc' },
         },
         variants: {
+          where: { status: ProductStatus.ACTIVE },
           include: {
             color: true,
             size: true,
@@ -264,6 +292,7 @@ export class ProductsService {
           orderBy: { displayOrder: 'asc' },
         },
         variants: {
+          where: { status: ProductStatus.ACTIVE },
           include: { color: true, size: true },
         },
         reviews: {
@@ -356,6 +385,40 @@ export class ProductsService {
     if (images) this.assertImagePrimarySelection(images);
 
     return this.prisma.$transaction(async (tx) => {
+      if (productData.status === ProductStatus.ACTIVE) {
+        await tx.productVariant.updateMany({
+          where: {
+            productId: id,
+            stock: { gt: 0 },
+            status: { not: ProductStatus.ARCHIVED },
+          },
+          data: { status: ProductStatus.ACTIVE },
+        });
+        await tx.productVariant.updateMany({
+          where: {
+            productId: id,
+            stock: { lte: 0 },
+            status: { not: ProductStatus.ARCHIVED },
+          },
+          data: { status: ProductStatus.OUT_OF_STOCK },
+        });
+      } else if (productData.status === ProductStatus.DRAFT) {
+        await tx.productVariant.updateMany({
+          where: { productId: id, status: { not: ProductStatus.ARCHIVED } },
+          data: { status: ProductStatus.DRAFT },
+        });
+      } else if (productData.status === ProductStatus.ARCHIVED) {
+        await tx.productVariant.updateMany({
+          where: { productId: id },
+          data: { status: ProductStatus.ARCHIVED },
+        });
+      } else if (productData.status === ProductStatus.OUT_OF_STOCK) {
+        await tx.productVariant.updateMany({
+          where: { productId: id, status: { not: ProductStatus.ARCHIVED } },
+          data: { status: ProductStatus.OUT_OF_STOCK },
+        });
+      }
+
       if (variants) {
         for (const variant of variants) {
           const existingVariant = await tx.productVariant.findUnique({

@@ -73,8 +73,8 @@ export function PageHero({
                   href={action.href}
                   className={
                     action.variant === 'secondary'
-                      ? 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-btn border border-border-strong bg-surface px-5 text-sm font-bold transition-colors hover:border-foreground hover:bg-bg-soft active:scale-[0.98]'
-                      : 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-btn bg-primary px-5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover active:scale-[0.98]'
+                      ? 'inline-flex h-11 max-w-full items-center gap-2 whitespace-normal rounded-btn border border-border-strong bg-surface px-5 text-center text-sm font-bold transition-colors hover:border-brand hover:bg-brand-soft active:scale-[0.98] sm:whitespace-nowrap'
+                      : 'fera-shimmer-button inline-flex h-11 max-w-full items-center gap-2 whitespace-normal rounded-btn bg-brand px-5 text-center text-sm font-bold text-white active:scale-[0.98] sm:whitespace-nowrap'
                   }
                 >
                   {action.label}
@@ -227,7 +227,7 @@ export function PageCta({
         </div>
         <Link
           href={action.href}
-          className="inline-flex h-11 flex-none items-center gap-2 whitespace-nowrap rounded-btn bg-zinc-50 px-5 text-sm font-bold text-zinc-950 transition-colors hover:bg-zinc-200 active:scale-[0.98]"
+          className="fera-shimmer-button inline-flex h-11 max-w-full items-center gap-2 whitespace-normal rounded-btn bg-brand px-5 text-center text-sm font-bold text-white active:scale-[0.98] sm:flex-none sm:whitespace-nowrap"
         >
           {action.label}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

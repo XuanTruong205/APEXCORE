@@ -1,15 +1,45 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Zap, ShieldCheck, RefreshCw, Truck } from 'lucide-react';
+import { ArrowRight, RefreshCw, ShieldCheck, Truck, Zap } from 'lucide-react';
+import { Brand, Category, Product } from '@apexcore/types';
 import { api } from '../lib/api-client';
-import { Product, Category, Brand } from '@apexcore/types';
-import { ProductCard } from '../components/ui/product-card';
 import { Button } from '../components/ui/button';
+import { CinematicHero } from '../components/home/cinematic-hero';
+import { HologramSurface } from '../components/ui/hologram-surface';
+import { ProductCard } from '../components/ui/product-card';
 import { Skeleton } from '../components/ui/skeleton';
 import { useTranslation } from '../stores/use-language-store';
+
+function getCategoryLayout(index: number) {
+  const layouts = [
+    'md:col-span-2 md:row-span-2',
+    'md:col-span-2',
+    'md:col-span-1',
+    'md:col-span-1',
+    'md:col-span-2',
+    'md:col-span-2',
+  ];
+
+  return layouts[index] || 'md:col-span-1';
+}
+
+function ProductGridSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-4">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="space-y-3">
+          <Skeleton className="aspect-[4/4.35] w-full rounded-card" />
+          <Skeleton className="h-3 w-2/5" />
+          <Skeleton className="h-5 w-4/5" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -17,9 +47,10 @@ export default function HomePage() {
   const [bestSellers, setBestSellers] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
-  const [activeSportTab, setActiveSportTab] = useState<string>('RUNNING');
+  const [activeSportTab, setActiveSportTab] = useState('RUNNING');
   const [sportProducts, setSportProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSportLoading, setIsSportLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,22 +74,26 @@ export default function HomePage() {
         if (!controller.signal.aborted) setIsLoading(false);
       }
     }
+
     loadHomeData();
     return () => controller.abort();
   }, []);
 
-  // Fetch sport tab products
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadSportProducts() {
-      const res = await api.get<Product[]>(`/products?sport=${activeSportTab}&limit=4`, {
+      setIsSportLoading(true);
+      const response = await api.get<Product[]>(`/products?sport=${activeSportTab}&limit=4`, {
         signal: controller.signal,
       });
-      if (!controller.signal.aborted && res.success && res.data) {
-        setSportProducts(res.data);
+
+      if (!controller.signal.aborted && response.success && response.data) {
+        setSportProducts(response.data);
       }
+      if (!controller.signal.aborted) setIsSportLoading(false);
     }
+
     loadSportProducts();
     return () => controller.abort();
   }, [activeSportTab]);
@@ -72,344 +107,199 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="space-y-24 md:space-y-32">
-      {/* -------------------------------------------------------------
-          1. HERO SECTION
-         ------------------------------------------------------------- */}
-      <section className="relative w-full min-h-[85vh] flex items-center bg-zinc-950 overflow-hidden text-white">
-        {/* Background Visual */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1800&q=90"
-            alt="Hiệu năng chạy marathon APEXCORE"
-            fill
-            priority
-            className="object-cover object-center opacity-45 scale-100 transition-transform duration-1000 ease-out hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-transparent" />
-        </div>
+    <div className="overflow-hidden pb-4">
+      <CinematicHero />
 
-        {/* Hero Content */}
-        <div className="relative z-10 max-w-[1400px] mx-auto px-6 sm:px-12 py-24 w-full">
-          <div className="max-w-2xl space-y-6">
-            <div className="apex-reveal inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-sm font-mono font-bold tracking-widest uppercase">
-              <Zap className="w-3.5 h-3.5 text-white fill-white" />
-              {t('home.heroTag')}
-            </div>
-
-            <h1 className="apex-reveal apex-reveal-delay-1 text-5xl sm:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.95] text-white">
-              {t('home.heroTitle1')} <br />
-              <span className="text-zinc-400">{t('home.heroTitle2')}</span>
-            </h1>
-
-            <p className="apex-reveal apex-reveal-delay-2 text-lg sm:text-xl text-zinc-300 font-normal leading-relaxed max-w-lg">
-              {t('home.heroDesc')}
-            </p>
-
-            <div className="apex-reveal apex-reveal-delay-3 flex flex-wrap items-center gap-4 pt-4">
-              <Link href="/products?isNew=true">
-                <Button size="lg" className="bg-white text-black hover:bg-zinc-200 gap-2 text-sm uppercase tracking-wider font-bold">
-                  {t('home.shopNewArrivals')} <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Link href="/products">
-                <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:border-white text-sm uppercase tracking-wider font-bold">
-                  {t('home.exploreCatalog')}
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* -------------------------------------------------------------
-          2. FEATURED CATEGORIES
-         ------------------------------------------------------------- */}
-      <section className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-8">
+      <section className="mx-auto max-w-[1400px] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="text-xs font-mono font-bold tracking-widest text-foreground-muted uppercase">
-              {t('home.discoverDiscipline')}
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight uppercase text-foreground mt-1">
-              {t('home.featuredCategories')}
-            </h2>
+            <h2 className="section-title">{t('home.featuredCategories')}</h2>
+            <p className="mt-3 max-w-md text-base leading-relaxed text-foreground-secondary">
+              Chọn đúng bộ môn để tìm nhanh trang bị phù hợp với cách bạn vận động.
+            </p>
           </div>
-          <Link
-            href="/products"
-            className="text-xs font-bold uppercase tracking-wider text-foreground hover:underline flex items-center gap-1"
-          >
-            {t('home.viewAllCategories')} <ArrowRight className="w-4 h-4" />
+          <Link href="/products" className="inline-flex items-center gap-2 text-sm font-bold text-foreground transition-colors hover:text-brand">
+            {t('home.viewAllCategories')} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {categories.map((category) => (
+        <div className="grid grid-cols-2 gap-3 md:auto-rows-[180px] md:grid-cols-4 md:gap-4 lg:auto-rows-[205px]">
+          {categories.map((category, index) => (
             <Link
               key={category.id}
               href={`/products?category=${category.slug}`}
-              className="group apex-interactive-card relative rounded-card overflow-hidden bg-bg-secondary aspect-[3/4] flex flex-col justify-end p-4 border border-border"
+              className={`group apex-interactive-card flex min-h-[210px] flex-col overflow-hidden rounded-card border border-border bg-surface md:min-h-0 ${getCategoryLayout(index)}`}
             >
-              {category.image && (
-                <Image
-                  src={category.image}
-                  alt={category.name}
-                  fill
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="relative z-10">
-                <h3 className="text-sm sm:text-base font-bold text-white uppercase tracking-tight">
-                  {category.name}
-                </h3>
-                <span className="text-[11px] font-medium text-zinc-300 flex items-center gap-1 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {t('home.exploreGear')} <ArrowRight className="w-3 h-3" />
-                </span>
+              <div className="fera-sheen relative min-h-0 flex-1 bg-bg-secondary">
+                {category.image && (
+                  <Image
+                    src={category.image}
+                    alt={category.name}
+                    fill
+                    sizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 320px"
+                    className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                <h3 className="min-w-0 text-sm font-bold uppercase tracking-tight text-foreground sm:text-base">{category.name}</h3>
+                <ArrowRight className="h-4 w-4 shrink-0 text-brand transition-transform duration-200 group-hover:translate-x-1" />
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* -------------------------------------------------------------
-          3. NEW ARRIVALS GRID
-         ------------------------------------------------------------- */}
-      <section className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-8">
+      <section className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6 lg:px-12 lg:pb-28">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="text-xs font-mono font-bold tracking-widest text-foreground-muted uppercase">
-              {t('home.freshProduction')}
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight uppercase text-foreground mt-1">
-              {t('home.newArrivals')}
-            </h2>
+            <span className="section-kicker">{t('home.freshProduction')}</span>
+            <h2 className="section-title mt-3">{t('home.newArrivals')}</h2>
           </div>
-          <Link
-            href="/products?isNew=true"
-            className="text-xs font-bold uppercase tracking-wider text-foreground hover:underline flex items-center gap-1"
-          >
-            {t('home.exploreAllNew')} <ArrowRight className="w-4 h-4" />
+          <Link href="/products?isNew=true" className="inline-flex items-center gap-2 text-sm font-bold text-foreground transition-colors hover:text-brand">
+            {t('home.exploreAllNew')} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="space-y-3">
-                <Skeleton className="w-full aspect-square rounded-card" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            ))}
-          </div>
+          <ProductGridSkeleton count={8} />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {newArrivals.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {newArrivals.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
         )}
       </section>
 
-      {/* -------------------------------------------------------------
-          4. SHOP BY SPORT (Interactive Visual Tabs)
-         ------------------------------------------------------------- */}
-      <section className="bg-bg-secondary py-20 border-y border-border">
-        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-            <div>
-              <span className="text-xs font-mono font-bold tracking-widest text-foreground-muted uppercase">
-                {t('home.tailoredForSport')}
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight uppercase text-foreground mt-1">
-                {t('home.shopByDiscipline')}
-              </h2>
-            </div>
+      <section className="border-y border-border bg-bg-secondary">
+        <div className="mx-auto max-w-[1400px] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">
+          <div className="mb-9 max-w-2xl">
+            <h2 className="section-title">{t('home.shopByDiscipline')}</h2>
+            <p className="mt-3 text-base leading-relaxed text-foreground-secondary">
+              Khám phá các lựa chọn được lọc theo từng mục tiêu tập luyện.
+            </p>
+          </div>
 
-            {/* Sport Tabs */}
-            <div className="flex flex-wrap gap-2">
-              {sportTabs.map((tab) => (
+          <div className="mb-8 flex flex-wrap gap-2" role="tablist" aria-label="Chọn bộ môn thể thao">
+            {sportTabs.map((tab) => {
+              const isActive = activeSportTab === tab.id;
+              return (
                 <button
                   key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
                   onClick={() => setActiveSportTab(tab.id)}
-                  className={`min-h-[44px] px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wider transition-all duration-200 ${
-                    activeSportTab === tab.id
-                      ? 'bg-black text-white shadow-sm'
-                      : 'bg-surface text-foreground-secondary hover:text-black border border-border'
+                  className={`min-h-[44px] rounded-full px-5 py-2 text-sm font-bold transition-colors ${
+                    isActive
+                      ? 'bg-brand text-white shadow-subtle'
+                      : 'border border-border-strong bg-surface text-foreground-secondary hover:border-brand hover:text-brand'
                   }`}
                 >
                   {tab.label}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            {sportProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          {isSportLoading ? (
+            <ProductGridSkeleton />
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-4">
+              {sportProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* -------------------------------------------------------------
-          5. FEATURED CAMPAIGN (Editorial Split)
-         ------------------------------------------------------------- */}
-      <section className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="relative rounded-card overflow-hidden bg-black text-white grid grid-cols-1 lg:grid-cols-12 min-h-[480px]">
-          <div className="lg:col-span-6 p-8 sm:p-12 lg:p-16 flex flex-col justify-center space-y-6 z-10">
-            <span className="text-xs font-mono font-bold tracking-widest text-zinc-400 uppercase">
-              {t('home.carbonSeries')}
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tighter uppercase leading-[1.05]">
-              {t('home.marathonGlory1')} <br />
-              <span className="text-zinc-400">{t('home.marathonGlory2')}</span>
+      <section className="mx-auto max-w-[1400px] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">
+        <div className="grid overflow-hidden rounded-card border border-border bg-surface lg:grid-cols-2">
+          <HologramSurface className="order-1 min-h-[320px] bg-bg-secondary lg:order-2 lg:min-h-[560px]">
+            <Image
+              src="/images/carbon-velocity-v1.png"
+              alt="Apex Carbon Velocity Pro"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="fera-hologram-media object-cover object-center"
+            />
+          </HologramSurface>
+          <div className="order-2 flex flex-col justify-center p-8 sm:p-12 lg:order-1 lg:p-16">
+            <span className="section-kicker">{t('home.carbonSeries')}</span>
+            <h2 className="mt-4 max-w-md text-4xl font-black uppercase leading-[0.98] tracking-[-0.055em] text-foreground sm:text-5xl">
+              {t('home.marathonGlory1')} <span className="text-brand">{t('home.marathonGlory2')}</span>
             </h2>
-            <p className="text-sm sm:text-base text-zinc-300 max-w-md font-normal leading-relaxed">
+            <p className="mt-6 max-w-md text-base leading-relaxed text-foreground-secondary">
               {t('home.carbonDesc')}
             </p>
-            <div className="pt-2">
+            <div className="mt-8">
               <Link href="/products/apex-carbon-velocity-pro">
-                <Button size="lg" className="bg-white text-black hover:bg-zinc-200 text-xs font-bold uppercase tracking-wider">
-                  {t('home.discoverVelocity')}
+                <Button size="lg" className="gap-2 font-bold uppercase tracking-wide">
+                  {t('home.discoverVelocity')} <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
             </div>
           </div>
-
-          <div className="lg:col-span-6 relative min-h-[300px] lg:min-h-full">
-            <Image
-              src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1200&q=85"
-              alt="Apex Carbon Velocity Pro"
-              fill
-              className="object-cover object-center"
-            />
-          </div>
         </div>
       </section>
 
-      {/* -------------------------------------------------------------
-          6. BEST SELLERS
-         ------------------------------------------------------------- */}
-      <section className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-8">
+      <section className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6 lg:px-12 lg:pb-28">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="text-xs font-mono font-bold tracking-widest text-foreground-muted uppercase">
-              {t('home.highestRated')}
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight uppercase text-foreground mt-1">
-              {t('home.bestSellers')}
-            </h2>
+            <h2 className="section-title">{t('home.bestSellers')}</h2>
+            <p className="mt-3 text-base leading-relaxed text-foreground-secondary">Được vận động viên và người tập luyện yêu thích nhất.</p>
           </div>
-          <Link
-            href="/products?sort=popular"
-            className="text-xs font-bold uppercase tracking-wider text-foreground hover:underline flex items-center gap-1"
-          >
-            {t('home.exploreTopRated')} <ArrowRight className="w-4 h-4" />
+          <Link href="/products?sort=popular" className="inline-flex items-center gap-2 text-sm font-bold text-foreground transition-colors hover:text-brand">
+            {t('home.exploreTopRated')} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          {bestSellers.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {isLoading ? (
+          <ProductGridSkeleton />
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-4">
+            {bestSellers.map((product) => <ProductCard key={product.id} product={product} />)}
+          </div>
+        )}
       </section>
 
-      {/* -------------------------------------------------------------
-          7. SHOP BY BRAND (Minimalist Brand Grid)
-         ------------------------------------------------------------- */}
-      <section className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="text-center max-w-xl mx-auto mb-10">
-          <span className="text-xs font-mono font-bold tracking-widest text-foreground-muted uppercase">
-            {t('home.authorizedPartners')}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-foreground mt-1">
-            {t('home.shopByBrand')}
-          </h2>
+      <section className="mx-auto max-w-[1400px] border-t border-border px-4 py-20 sm:px-6 lg:px-12 lg:py-24">
+        <div className="max-w-2xl">
+          <h2 className="section-title">{t('home.shopByBrand')}</h2>
+          <p className="mt-3 text-base leading-relaxed text-foreground-secondary">Khám phá bộ sưu tập từ các thương hiệu thể thao được phân phối chính hãng.</p>
         </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="mt-9 grid grid-cols-2 border-l border-t border-border sm:grid-cols-3 lg:grid-cols-6">
           {brands.map((brand) => (
             <Link
               key={brand.id}
               href={`/products?brand=${brand.slug}`}
-              className="group apex-interactive-card p-6 rounded-card border border-border bg-surface hover:border-black flex flex-col items-center justify-center text-center space-y-2"
+              className="group flex min-h-28 items-center justify-center border-b border-r border-border bg-surface px-4 text-center transition-colors hover:bg-brand-soft"
             >
-              <span className="text-base font-black uppercase tracking-wider text-foreground group-hover:scale-105 transition-transform">
+              <span className="text-base font-black uppercase tracking-tight text-foreground transition-colors group-hover:text-brand">
                 {brand.name}
-              </span>
-              <span className="text-[11px] font-medium text-foreground-muted">
-                {brand.productCount ? `${brand.productCount} ${t('home.items')}` : t('home.exploreGear')}
               </span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* -------------------------------------------------------------
-          8. TRUST PROMISES (4-Column Value Props)
-         ------------------------------------------------------------- */}
-      <section className="border-t border-border bg-surface py-16">
-        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-card bg-bg-soft flex items-center justify-center flex-shrink-0 text-foreground">
-                <Truck className="w-6 h-6" />
+      <section className="border-y border-border bg-bg-secondary">
+        <div className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-12 lg:py-20">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
+            {[
+              { icon: Truck, title: t('home.freeShipping'), description: t('home.freeShippingDesc') },
+              { icon: RefreshCw, title: t('home.returnGuarantee'), description: t('home.returnGuaranteeDesc') },
+              { icon: ShieldCheck, title: t('home.authenticGear'), description: t('home.authenticGearDesc') },
+              { icon: Zap, title: t('home.athleteSupport'), description: t('home.athleteSupportDesc') },
+            ].map(({ icon: Icon, title, description }, index) => (
+              <div key={title} className={`flex gap-4 ${index > 0 ? 'lg:border-l lg:border-border lg:pl-8' : ''} ${index < 3 ? 'lg:pr-8' : ''}`}>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-input bg-brand-soft text-brand">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-foreground">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground-secondary">{description}</p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold uppercase text-foreground">
-                  {t('home.freeShipping')}
-                </h4>
-                <p className="text-xs text-foreground-muted leading-relaxed">
-                  {t('home.freeShippingDesc')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-card bg-bg-soft flex items-center justify-center flex-shrink-0 text-foreground">
-                <RefreshCw className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold uppercase text-foreground">
-                  {t('home.returnGuarantee')}
-                </h4>
-                <p className="text-xs text-foreground-muted leading-relaxed">
-                  {t('home.returnGuaranteeDesc')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-card bg-bg-soft flex items-center justify-center flex-shrink-0 text-foreground">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold uppercase text-foreground">
-                  {t('home.authenticGear')}
-                </h4>
-                <p className="text-xs text-foreground-muted leading-relaxed">
-                  {t('home.authenticGearDesc')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-card bg-bg-soft flex items-center justify-center flex-shrink-0 text-foreground">
-                <Zap className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold uppercase text-foreground">
-                  {t('home.athleteSupport')}
-                </h4>
-                <p className="text-xs text-foreground-muted leading-relaxed">
-                  {t('home.athleteSupportDesc')}
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>

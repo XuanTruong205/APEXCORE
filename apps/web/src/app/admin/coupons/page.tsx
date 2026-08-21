@@ -9,6 +9,7 @@ import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { toast } from 'sonner';
+import { COUPON_TYPE_LABELS } from '../../../lib/product-labels';
 
 export default function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -95,7 +96,7 @@ export default function AdminCouponsPage() {
             MÃ KHUYẾN MÃI & PHIẾU GIẢM GIÁ
           </h1>
           <p className="text-xs text-foreground-muted">
-            Configure discounts, threshold minimums, and voucher usage caps.
+            Thiết lập mức giảm, giá trị đơn tối thiểu và giới hạn số lượt dùng mã.
           </p>
         </div>
 
@@ -126,16 +127,16 @@ export default function AdminCouponsPage() {
                       {c.code}
                     </span>
                   </td>
-                  <td className="p-4 font-semibold uppercase text-[11px]">{c.type}</td>
+                  <td className="p-4 font-semibold text-[11px]">{COUPON_TYPE_LABELS[c.type]}</td>
                   <td className="p-4 font-bold text-foreground">
                     {c.type === CouponType.PERCENTAGE
-                      ? `${c.value}% OFF`
+                      ? `Giảm ${c.value}%`
                       : c.type === CouponType.FREE_SHIPPING
                         ? 'Miễn phí vận chuyển'
                         : formatVND(c.value)}
                   </td>
                   <td className="p-4 text-foreground-muted">
-                    {c.minimumOrder ? formatVND(c.minimumOrder) : 'No Minimum'}
+                    {c.minimumOrder ? formatVND(c.minimumOrder) : 'Không yêu cầu'}
                   </td>
                   <td className="p-4 font-medium">
                     {c.usedCount} / {c.usageLimit || '∞'}
@@ -167,11 +168,11 @@ export default function AdminCouponsPage() {
 
             <form onSubmit={handleCreate} className="space-y-4 text-xs">
               <Input
-                label="Coupon Code"
+                label="Mã giảm giá"
                 required
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                placeholder="e.g. RUN2026"
+                placeholder="Ví dụ: RUN2026"
               />
 
               <div className="grid grid-cols-2 gap-4">
@@ -189,7 +190,7 @@ export default function AdminCouponsPage() {
                 </div>
 
                 <Input
-                  label="Discount Value"
+                  label="Giá trị giảm"
                   type="number"
                   required
                   value={formData.value}
@@ -199,13 +200,13 @@ export default function AdminCouponsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <Input
-                  label="Min. Order Value (VND)"
+                  label="Giá trị đơn tối thiểu (VNĐ)"
                   type="number"
                   value={formData.minimumOrder}
                   onChange={(e) => setFormData({ ...formData, minimumOrder: Number(e.target.value) })}
                 />
                 <Input
-                  label="Usage Limit"
+                  label="Giới hạn lượt dùng"
                   type="number"
                   value={formData.usageLimit}
                   onChange={(e) => setFormData({ ...formData, usageLimit: Number(e.target.value) })}

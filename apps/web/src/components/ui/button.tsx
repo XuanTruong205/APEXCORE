@@ -24,13 +24,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold transition-[transform,background-color,border-color,box-shadow,color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none active:translate-y-px';
+      'inline-flex items-center justify-center font-semibold transition-[transform,background-color,border-color,box-shadow,color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none active:translate-y-px';
 
     const variants = {
       default:
-        'bg-primary text-primary-foreground hover:bg-primary-hover shadow-subtle',
+        'fera-shimmer-button bg-brand text-white shadow-subtle',
       outline:
-        'border border-border-strong bg-transparent text-foreground hover:bg-bg-soft hover:border-black',
+        'border border-border-strong bg-transparent text-foreground hover:border-brand hover:bg-brand-soft',
       secondary:
         'bg-bg-soft text-foreground hover:bg-zinc-200',
       ghost:
@@ -38,7 +38,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       link:
         'text-foreground underline-offset-4 hover:underline p-0 h-auto font-normal',
       danger:
-        'bg-status-error text-white hover:bg-red-700 shadow-subtle',
+        'bg-status-error text-white hover:bg-primary-hover shadow-subtle',
     };
 
     const sizes = {

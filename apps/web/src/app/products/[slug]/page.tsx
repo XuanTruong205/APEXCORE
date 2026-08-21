@@ -26,6 +26,7 @@ import { Button } from '../../../components/ui/button';
 import { RatingStars } from '../../../components/ui/rating-stars';
 import { ProductCard } from '../../../components/ui/product-card';
 import { toast } from 'sonner';
+import { SPORT_LABELS } from '../../../lib/product-labels';
 
 export default function ProductDetailPage() {
   const { t } = useTranslation();
@@ -123,6 +124,11 @@ export default function ProductDetailPage() {
   const displayPrice = selectedVariant?.priceOverride ?? product.salePrice ?? product.basePrice;
 
   const handleAddToCart = async () => {
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để thêm sản phẩm vào giỏ hàng');
+      router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
+      return;
+    }
     if (!selectedVariant) {
       toast.error('Vui lòng chọn cỡ còn hàng');
       return;
@@ -144,12 +150,23 @@ export default function ProductDetailPage() {
   };
 
   const handleBuyNow = async () => {
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để tiếp tục mua hàng');
+      router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
+      return;
+    }
     if (!selectedVariant || isOutOfStock) {
       toast.error('Vui lòng chọn cỡ còn hàng');
       return;
     }
-    await addItem(selectedVariant.id, quantity);
-    router.push('/checkout');
+    setIsAdding(true);
+    const res = await addItem(selectedVariant.id, quantity);
+    setIsAdding(false);
+    if (res.success) {
+      router.push('/checkout');
+    } else {
+      toast.error(res.message || 'Không thể thêm sản phẩm để thanh toán');
+    }
   };
 
   const handleShare = () => {
@@ -245,7 +262,7 @@ export default function ProductDetailPage() {
               className="object-cover object-center"
             />
             {discount > 0 && (
-              <span className="absolute top-4 left-4 bg-status-error text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+              <span className="absolute top-4 left-4 bg-primary text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                 -{discount}% GIẢM
               </span>
             )}
@@ -257,7 +274,7 @@ export default function ProductDetailPage() {
           <div>
             <div className="flex items-center justify-between gap-4 mb-1.5">
               <span className="text-xs font-bold uppercase tracking-widest text-foreground-muted">
-                {product.brand?.name} • {product.sport}
+                {product.brand?.name} • {SPORT_LABELS[product.sport as import('@apexcore/types').SportCategory]}
               </span>
               <button
                 onClick={handleShare}
@@ -408,10 +425,10 @@ export default function ProductDetailPage() {
                 aria-label="Thay đổi danh sách yêu thích"
                 className={cn(
                   'w-12 h-12 rounded-btn border border-border flex items-center justify-center transition-all hover:bg-bg-soft',
-                  isWishlisted ? 'text-status-error fill-status-error border-red-200' : 'text-foreground',
+                  isWishlisted ? 'text-brand fill-brand border-brand' : 'text-foreground',
                 )}
               >
-                <Heart className={cn('w-5 h-5', isWishlisted && 'fill-current text-status-error')} />
+                <Heart className={cn('w-5 h-5', isWishlisted && 'fill-current text-brand')} />
               </button>
             </div>
 

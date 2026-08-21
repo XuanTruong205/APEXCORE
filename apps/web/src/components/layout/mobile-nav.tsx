@@ -50,7 +50,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 animate-fade-in"
+        className="fixed inset-0 bg-primary/50 backdrop-blur-sm transition-opacity duration-300 animate-fade-in"
       />
 
       <div className="fixed inset-y-0 left-0 max-w-full flex pr-12">
@@ -124,7 +124,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                       {t('nav.wishlist')}
                     </div>
                     {wishlistCount > 0 && (
-                      <span className="text-xs font-bold bg-status-error text-white px-2 py-0.5 rounded-full">
+                      <span className="text-xs font-bold bg-brand text-white px-2 py-0.5 rounded-full">
                         {wishlistCount}
                       </span>
                     )}
@@ -134,7 +134,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     <Link
                       href="/admin/dashboard"
                       onClick={onClose}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-bold text-black bg-zinc-100 hover:bg-zinc-200 transition-colors mt-2"
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-bold text-foreground bg-zinc-100 hover:bg-zinc-200 transition-colors mt-2"
                     >
                       <ShieldCheck className="w-4 h-4 text-zinc-900" />
                       {t('nav.adminConsole')}
@@ -146,7 +146,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                       logout();
                       onClose();
                     }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-semibold text-status-error hover:bg-red-50 transition-colors"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-semibold text-status-error hover:bg-surface-subtle transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
                     {t('nav.signOut')}
@@ -157,7 +157,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                   <Link
                     href="/login"
                     onClick={onClose}
-                    className="block w-full py-2.5 rounded-btn bg-black text-white text-center text-sm font-bold hover:bg-zinc-800 transition-colors"
+                    className="block w-full py-2.5 rounded-btn bg-primary text-white text-center text-sm font-bold hover:bg-primary-hover transition-colors"
                   >
                     {t('nav.signIn')}
                   </Link>

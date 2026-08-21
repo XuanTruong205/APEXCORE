@@ -10,6 +10,7 @@ import { ProductCard } from '../../components/ui/product-card';
 import { Skeleton } from '../../components/ui/skeleton';
 import { Button } from '../../components/ui/button';
 import { useTranslation } from '../../stores/use-language-store';
+import { GENDER_LABELS, SPORT_LABELS } from '../../lib/product-labels';
 
 function ProductListingContent() {
   const { t } = useTranslation();
@@ -148,7 +149,7 @@ function ProductListingContent() {
           >
             <SlidersHorizontal className="w-4 h-4" /> {t('catalog.filters')}
             {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-status-error" />
+              <span className="w-2 h-2 rounded-full bg-brand" />
             )}
           </button>
 
@@ -194,7 +195,7 @@ function ProductListingContent() {
           )}
           {selectedSport && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Môn thể thao: {selectedSport}
+              Môn thể thao: {SPORT_LABELS[selectedSport as SportCategory] || selectedSport}
               <button onClick={() => updateFilter('sport', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -202,7 +203,7 @@ function ProductListingContent() {
           )}
           {selectedGender && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-bg-soft border border-border text-xs font-semibold">
-              Giới tính: {selectedGender}
+              Giới tính: {GENDER_LABELS[selectedGender as Gender] || selectedGender}
               <button onClick={() => updateFilter('gender', null)}>
                 <X className="w-3 h-3 hover:text-black" />
               </button>
@@ -253,7 +254,7 @@ function ProductListingContent() {
                       : 'text-foreground-secondary hover:text-black'
                   }`}
                 >
-                  {g === 'ALL' ? t('catalog.allGenders') : g}
+                  {g === 'ALL' ? t('catalog.allGenders') : GENDER_LABELS[g as Gender]}
                 </button>
               ))}
             </div>
@@ -415,7 +416,7 @@ function ProductListingContent() {
                           selectedGender === g ? 'bg-black text-white' : 'border-border bg-bg-soft'
                         }`}
                       >
-                        {g}
+                        {GENDER_LABELS[g as Gender]}
                       </button>
                     ))}
                   </div>

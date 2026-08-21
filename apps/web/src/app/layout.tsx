@@ -38,7 +38,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body className="min-h-screen flex flex-col antialiased selection:bg-black selection:text-white">
+      <body className="min-h-screen flex flex-col antialiased selection:bg-brand selection:text-white">
         <QueryProvider>
           <AuthProvider>
             <Header />

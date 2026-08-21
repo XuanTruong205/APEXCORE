@@ -9,6 +9,7 @@ import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { Skeleton } from '../../../components/ui/skeleton';
 import { toast } from 'sonner';
+import { RETURN_STATUS_LABELS } from '../../../lib/product-labels';
 
 type AdminReturn = Omit<ReturnRequest, 'order'> & {
   order: Order;
@@ -123,7 +124,7 @@ export default function AdminReturnsPage() {
       return;
     }
 
-    toast.success(`Yêu cầu đổi trả đã chuyển sang ${nextStatus}`);
+    toast.success(`Yêu cầu đổi trả đã chuyển sang ${RETURN_STATUS_LABELS[nextStatus]}`);
     setSelectedReturn(null);
     setNextStatus('');
     await loadReturns();
@@ -151,7 +152,7 @@ export default function AdminReturnsPage() {
                 statusFilter === status ? 'bg-black text-white' : 'text-foreground-secondary hover:bg-bg-soft hover:text-black'
               }`}
             >
-              {status}
+              {status === 'ALL' ? 'Tất cả' : RETURN_STATUS_LABELS[status]}
             </button>
           ))}
         </div>
@@ -173,12 +174,12 @@ export default function AdminReturnsPage() {
           {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-14 w-full rounded-input" />)}
         </div>
       ) : error ? (
-        <div className="rounded-card border border-red-200 bg-red-50 p-6 text-sm text-red-800" role="alert">
+        <div className="rounded-card border border-border-strong bg-surface-subtle p-6 text-sm text-status-error" role="alert">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 flex-none" aria-hidden="true" />
             <div>
               <h2 className="font-bold">Yêu cầu đổi trả hiện không khả dụng</h2>
-              <p className="mt-1 text-red-700">{error}</p>
+              <p className="mt-1 text-status-error">{error}</p>
               <button type="button" onClick={loadReturns} className="mt-3 font-bold underline underline-offset-4">
                 Thử lại
               </button>
@@ -226,7 +227,7 @@ export default function AdminReturnsPage() {
                         <span className="block font-black">{formatVND(request.order?.total || 0)}</span>
                         <span className="mt-0.5 block text-[11px] text-foreground-muted">{request.order?.items?.length || 0} dòng sản phẩm</span>
                       </td>
-                      <td className="p-4"><Badge variant={badgeVariant(request.status)}>{request.status}</Badge></td>
+                      <td className="p-4"><Badge variant={badgeVariant(request.status)}>{RETURN_STATUS_LABELS[request.status]}</Badge></td>
                       <td className="p-4 text-right">
                         {validTransitions.length > 0 ? (
                           <button
@@ -322,11 +323,11 @@ export default function AdminReturnsPage() {
                   onChange={(event) => setNextStatus(event.target.value as ReturnStatus)}
                   className="h-11 w-full rounded-input border border-border-strong bg-surface px-3 text-sm font-bold outline-none focus:border-black focus:ring-1 focus:ring-black"
                 >
-                  {transitions[selectedReturn.status].map((status) => <option key={status} value={status}>{status}</option>)}
+                  {transitions[selectedReturn.status].map((status) => <option key={status} value={status}>{RETURN_STATUS_LABELS[status]}</option>)}
                 </select>
               </div>
               <p className="rounded-input bg-bg-secondary p-3 text-xs leading-relaxed text-foreground-secondary">
-                Chuyển từ <strong>{selectedReturn.status}</strong> sang <strong>{nextStatus}</strong>. Các thay đổi về tồn kho và thanh toán được máy chủ kiểm soát.
+                Chuyển từ <strong>{RETURN_STATUS_LABELS[selectedReturn.status]}</strong> sang <strong>{nextStatus ? RETURN_STATUS_LABELS[nextStatus] : ''}</strong>. Các thay đổi về tồn kho và thanh toán được máy chủ kiểm soát.
               </p>
               <div className="flex justify-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setSelectedReturn(null)}>Hủy</Button>

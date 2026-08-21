@@ -28,13 +28,13 @@ export default function AdminReviewsPage() {
   const handleUpdateStatus = async (id: string, status: string) => {
     const res = await api.patch(`/reviews/admin/${id}/status`, { status });
     if (res.success) {
-      toast.success(`Đã cập nhật trạng thái đánh giá thành ${status}`);
+      toast.success(`Đã cập nhật trạng thái đánh giá thành ${status === 'APPROVED' ? 'đã duyệt' : 'đã ẩn'}`);
       loadReviews();
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Permanently delete this customer review?')) return;
+    if (!confirm('Bạn có chắc muốn xóa vĩnh viễn đánh giá này?')) return;
     const res = await api.delete(`/reviews/admin/${id}`);
     if (res.success) {
       toast.success('Đã xóa đánh giá');
@@ -49,7 +49,7 @@ export default function AdminReviewsPage() {
           ĐÁNH GIÁ & PHẢN HỒI CỦA KHÁCH HÀNG
         </h1>
         <p className="text-xs text-foreground-muted">
-          Moderate verified athlete reviews and quality ratings.
+          Kiểm duyệt đánh giá đã xác thực và xếp hạng chất lượng từ khách hàng.
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default function AdminReviewsPage() {
                     <span className="font-semibold block">{r.user?.fullName}</span>
                     {r.isVerifiedPurchase && (
                       <span className="text-[10px] text-status-success font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Verified
+                        <CheckCircle2 className="w-3 h-3" /> Đã xác thực
                       </span>
                     )}
                   </td>
@@ -94,7 +94,7 @@ export default function AdminReviewsPage() {
                   </td>
                   <td className="p-4">
                     <Badge variant={r.status === 'APPROVED' ? 'success' : 'secondary'}>
-                      {r.status}
+                      {r.status === 'APPROVED' ? 'Đã duyệt' : r.status === 'REJECTED' ? 'Đã ẩn' : r.status}
                     </Badge>
                   </td>
                   <td className="p-4 text-right space-x-2">
@@ -103,7 +103,7 @@ export default function AdminReviewsPage() {
                         onClick={() => handleUpdateStatus(r.id, 'APPROVED')}
                         className="text-status-success font-bold hover:underline"
                       >
-                        Approve
+                        Duyệt
                       </button>
                     )}
                     {r.status !== 'REJECTED' && (
@@ -111,7 +111,7 @@ export default function AdminReviewsPage() {
                         onClick={() => handleUpdateStatus(r.id, 'REJECTED')}
                         className="text-foreground-muted font-bold hover:underline"
                       >
-                        Hide
+                        Ẩn
                       </button>
                     )}
                     <button

@@ -8,8 +8,11 @@ import { Product } from '@apexcore/types';
 import { formatVND, calculateDiscount, cn } from '../../lib/utils';
 import { useWishlistStore } from '../../stores/use-wishlist-store';
 import { useCartStore } from '../../stores/use-cart-store';
+import { useAuthStore } from '../../stores/use-auth-store';
+import { useRouter } from 'next/navigation';
 import { RatingStars } from './rating-stars';
 import { toast } from 'sonner';
+import { SPORT_LABELS } from '../../lib/product-labels';
 
 interface ProductCardProps {
   product: Product;
@@ -17,12 +20,14 @@ interface ProductCardProps {
 }
 
 export const ProductCard = memo(function ProductCard({ product, className }: ProductCardProps) {
+  const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
   const [addingVariantId, setAddingVariantId] = useState<string | null>(null);
 
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
   const addItem = useCartStore((s) => s.addItem);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const primaryImage = product.images.find((i) => i.isPrimary)?.url || product.images[0]?.url || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80';
   const hoverImage = product.images[1]?.url || primaryImage;
@@ -50,6 +55,11 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
   const handleQuickAdd = async (e: React.MouseEvent, variantId: string, sizeName: string) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để thêm sản phẩm vào giỏ hàng');
+      router.push(`/login?redirect=${encodeURIComponent(`/products/${product.slug}`)}`);
+      return;
+    }
     setAddingVariantId(variantId);
     const res = await addItem(variantId, 1);
     setAddingVariantId(null);
@@ -63,7 +73,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
   return (
     <div
       className={cn(
-        'group apex-interactive-card relative flex flex-col bg-surface rounded-card overflow-hidden',
+        'group apex-interactive-card relative flex flex-col overflow-hidden rounded-card border border-border bg-surface',
         className,
       )}
       onMouseEnter={() => setIsHovered(true)}
@@ -72,7 +82,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
       {/* Product Image & Badges */}
       <Link
         href={`/products/${product.slug}`}
-        className="relative block w-full aspect-square overflow-hidden bg-bg-secondary rounded-card"
+        className="fera-sheen relative block aspect-[4/4.35] w-full bg-bg-secondary"
       >
         <Image
           src={isHovered && hoverImage ? hoverImage : primaryImage}
@@ -85,12 +95,12 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
           {discount > 0 && (
-            <span className="bg-status-error text-white font-bold text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
+            <span className="bg-primary text-white font-bold text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
               -{discount}%
             </span>
           )}
           {product.isNew && discount === 0 && (
-            <span className="bg-black text-white font-medium text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
+            <span className="bg-primary text-white font-medium text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
               Mới
             </span>
           )}
@@ -101,11 +111,11 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
           onClick={handleToggleWishlist}
           aria-label="Thêm vào danh sách yêu thích"
           className={cn(
-            'absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center transition-all duration-200 shadow-sm hover:scale-110 active:scale-95',
-            isWishlisted ? 'text-status-error fill-status-error' : 'text-zinc-700 hover:text-black',
+            'absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-all duration-200 hover:scale-110 active:scale-95',
+            isWishlisted ? 'text-brand fill-brand' : 'text-zinc-700 hover:text-foreground',
           )}
         >
-          <Heart className={cn('w-4 h-4', isWishlisted && 'fill-current text-status-error')} />
+          <Heart className={cn('w-4 h-4', isWishlisted && 'fill-current text-brand')} />
         </button>
 
         {/* Quick Add Overlay on Hover */}
@@ -121,7 +131,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
                     key={variant.id}
                     disabled={addingVariantId === variant.id}
                     onClick={(e) => handleQuickAdd(e, variant.id, variant.size.name)}
-                    className="px-2 py-1 text-xs font-semibold rounded-input bg-bg-soft hover:bg-black hover:text-white transition-colors duration-150 border border-border disabled:opacity-50"
+                    className="rounded-input border border-border bg-bg-soft px-2 py-1 text-xs font-semibold transition-colors duration-150 hover:bg-brand hover:text-white disabled:opacity-50"
                   >
                     {variant.size.name.replace(' EU', '')}
                   </button>
@@ -133,15 +143,15 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
       </Link>
 
       {/* Product Details */}
-      <div className="pt-3.5 pb-2 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-            {product.brand?.name} • {product.sport}
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-3.5">
+        <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">
+            {product.brand?.name} • {SPORT_LABELS[product.sport]}
           </span>
-          <RatingStars rating={product.avgRating || 5.0} count={product.reviewCount} />
+          <RatingStars className="shrink-0" rating={product.avgRating || 5.0} count={product.reviewCount} />
         </div>
 
-        <Link href={`/products/${product.slug}`} className="block group-hover:underline">
+        <Link href={`/products/${product.slug}`} className="block transition-colors group-hover:text-brand">
           <h3 className="text-base font-semibold text-foreground line-clamp-1 leading-snug">
             {product.name}
           </h3>

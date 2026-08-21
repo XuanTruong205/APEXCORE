@@ -59,11 +59,26 @@ export class CartsService {
       });
     }
 
-    // Compute subtotal dynamically
+    const availableItems = cart.items.filter((item) => (
+      item.variant.status === ProductStatus.ACTIVE
+      && item.variant.product.status === ProductStatus.ACTIVE
+      && item.variant.stock - item.variant.reservedStock > 0
+    ));
+    const unavailableItemIds = cart.items
+      .filter((item) => !availableItems.includes(item))
+      .map((item) => item.id);
+
+    if (unavailableItemIds.length > 0) {
+      await this.prisma.cartItem.deleteMany({
+        where: { id: { in: unavailableItemIds } },
+      });
+    }
+
+    // Compute subtotal dynamically from lines that can still be purchased.
     let subtotal = 0;
     let itemCount = 0;
 
-    cart.items.forEach((item) => {
+    availableItems.forEach((item) => {
       const price = item.variant.priceOverride ?? item.variant.product.salePrice ?? item.variant.product.basePrice;
       subtotal += price * item.quantity;
       itemCount += item.quantity;
@@ -71,6 +86,7 @@ export class CartsService {
 
     return {
       ...cart,
+      items: availableItems,
       subtotal,
       itemCount,
     };
@@ -138,12 +154,19 @@ export class CartsService {
       where: { id: cartItemId },
       include: {
         cart: true,
-        variant: true,
+        variant: { include: { product: true } },
       },
     });
 
     if (!item || item.cart.userId !== userId) {
       throw new NotFoundException('Cart item not found');
+    }
+
+    if (
+      item.variant.status !== ProductStatus.ACTIVE
+      || item.variant.product.status !== ProductStatus.ACTIVE
+    ) {
+      throw new NotFoundException('Selected product variant is inactive or unavailable');
     }
 
     const availableStock = item.variant.stock - item.variant.reservedStock;
