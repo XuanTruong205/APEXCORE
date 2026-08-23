@@ -364,7 +364,7 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <span className="text-xs text-foreground-muted mt-1 block">
-                    Dự kiến 2–4 ngày làm việc
+                    Dự kiến 2-4 ngày làm việc
                   </span>
                 </div>
                 <span className="text-xs font-bold text-foreground">
@@ -388,7 +388,7 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <span className="text-xs text-foreground-muted mt-1 block">
-                    Dự kiến 1–2 ngày làm việc
+                    Dự kiến 1-2 ngày làm việc
                   </span>
                 </div>
                 <span className="text-xs font-bold text-foreground">60,000đ</span>
@@ -491,11 +491,12 @@ export default function CheckoutPage() {
                 return (
                   <div key={item.id} className="py-3 flex items-center gap-3">
                     <div className="relative w-14 h-14 rounded-input overflow-hidden bg-white flex-shrink-0 border border-border">
-                      <Image
-                        src={image}
-                        alt={item.variant.product.name}
-                        fill
-                        className="object-cover object-center"
+                        <Image
+                          src={image}
+                          alt={item.variant.product.name}
+                          fill
+                          sizes="56px"
+                          className="object-cover object-center"
                       />
                     </div>
                     <div className="flex-1 min-w-0">

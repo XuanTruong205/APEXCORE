@@ -63,23 +63,27 @@ export function CartDrawer() {
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden" role="presentation">
       {/* Backdrop */}
       <div
         onClick={closeDrawer}
+        aria-hidden="true"
         className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 animate-fade-in"
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
         <div
           ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cart-drawer-title"
           className="w-screen max-w-md bg-surface shadow-2xl flex flex-col justify-between animate-fade-in"
         >
           {/* Header */}
           <div className="p-6 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-5 h-5" />
-              <h2 className="text-base font-bold uppercase tracking-wider text-foreground">
+              <h2 id="cart-drawer-title" className="text-base font-bold uppercase tracking-wider text-foreground">
                 Giỏ hàng ({itemCount})
               </h2>
             </div>
@@ -144,11 +148,12 @@ export function CartDrawer() {
                       onClick={closeDrawer}
                       className="relative w-20 h-20 rounded-card overflow-hidden bg-bg-secondary flex-shrink-0"
                     >
-                      <Image
-                        src={image}
-                        alt={item.variant.product.name}
-                        fill
-                        className="object-cover object-center"
+                        <Image
+                          src={image}
+                          alt={item.variant.product.name}
+                          fill
+                          sizes="80px"
+                          className="object-cover object-center"
                       />
                     </Link>
 

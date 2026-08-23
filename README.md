@@ -1,7 +1,7 @@
 # ⚡ APEXCORE — High-Performance Athletic E-Commerce Platform
 
 > **Production-Grade Sports E-Commerce Application & Management Console**  
-> Built with **Next.js 14+ (App Router)**, **NestJS 10**, **Prisma ORM**, **PostgreSQL**, **Redis**, and **Tailwind CSS**.
+> Built with **Next.js 14+ (App Router)**, **NestJS 10**, **Prisma ORM**, **PostgreSQL**, and **Tailwind CSS**.
 
 ---
 
@@ -31,7 +31,7 @@ Hệ thống được thiết kế theo tiêu chuẩn kiến trúc doanh nghiệ
 ### **Backend (`apps/api`)**
 - **Framework**: NestJS 10 (Modular Architecture, Dependency Injection)
 - **ORM & Database**: Prisma ORM 5.22, PostgreSQL 16
-- **Caching**: Redis
+- **Caching**: HTTP cache headers và TTL cache chống stampede trong từng API process. Redis trong Docker Compose được dự phòng cho triển khai nhiều instance.
 - **Security & Validation**: Passport JWT, Class-Validator, Class-Transformer, Global Interceptors & Exception Filters
 - **API Documentation**: Swagger OpenAPI (`/api/docs`)
 
@@ -64,9 +64,9 @@ npm run build:types
 
 ---
 
-### Bước 2: Khởi Chạy Cơ Sở Dữ Liệu (PostgreSQL & Redis)
+### Bước 2: Khởi Chạy Hạ Tầng Dữ Liệu
 
-Sử dụng Docker Compose để tạo nhanh database:
+Sử dụng Docker Compose để tạo PostgreSQL và Redis dự phòng cho scale-out:
 
 ```bash
 # Khởi động PostgreSQL 16 và Redis ngầm
@@ -99,10 +99,12 @@ npm run seed
 
 1. Sao chép `.env.example` thành `.env` trong môi trường triển khai, thay toàn bộ JWT secrets bằng hai giá trị khác nhau, dài tối thiểu 32 ký tự.
 2. Không dùng `prisma db push` ở production. Chạy `npm run prisma:migrate:deploy` trước khi API khởi động.
+   Với database đã tồn tại trước baseline `20260822000000_baseline`, đối chiếu schema rồi đánh dấu migration bằng `npx prisma migrate resolve --applied 20260822000000_baseline --schema apps/api/prisma/schema.prisma` đúng một lần. Database mới chỉ cần `npm run prisma:migrate:deploy`.
 3. Chỉ bật thanh toán online khi cả `PAYMENT_CHECKOUT_URL` và `PAYMENT_WEBHOOK_SECRET` đã được cấu hình. Webhook bắt buộc HMAC, kiểm tra transaction/order/amount và có idempotency event.
 4. Đặt `CORS_ORIGIN`, `APP_URL`, `TRUST_PROXY`, `ENABLE_SWAGGER` cho domain thật. Swagger nên tắt ở internet-facing production trừ khi được bảo vệ thêm.
 5. Khởi tạo monitoring bằng `GET /health/live` và `GET /health/ready`; readiness chỉ trả 200 khi PostgreSQL truy vấn được.
 6. Build image bằng `apps/api/Dockerfile` và `apps/web/Dockerfile`; image API chạy code đã build và Prisma client đã generate.
+7. Cache catalog hiện là process-local. Khi chạy nhiều API replica, nối Redis hoặc cache ở CDN/reverse proxy để đồng bộ khả năng vô hiệu hóa cache giữa các instance.
 
 Newsletter hiện ghi nhận consent và hỗ trợ unsubscribe. Việc gửi chiến dịch/email xác nhận phải được nối với nhà cung cấp email đã được đội vận hành phê duyệt; ứng dụng không phát mã giảm giá hay giả lập giao dịch email.
 

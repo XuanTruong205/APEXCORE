@@ -150,7 +150,7 @@ export default function AdminProductsPage() {
                     <td className="p-4">
                       <div className="flex items-center gap-3">
                         <div className="relative w-12 h-12 rounded-input overflow-hidden bg-bg-secondary flex-shrink-0">
-                          <Image src={img} alt={product.name} fill className="object-cover" />
+                          <Image src={img} alt={product.name} fill sizes="48px" className="object-cover" />
                         </div>
                         <div>
                           <span className="font-bold text-foreground block">{product.name}</span>

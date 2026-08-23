@@ -47,23 +47,26 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const formatGrowth = (value: number) =>
+    `${value > 0 ? '+' : ''}${value}% so với 30 ngày trước`;
+
   const statCards = [
     {
       title: 'Tổng doanh thu',
       value: formatVND(data.revenue),
-      growth: `+${data.revenueGrowth}%`,
+      growth: formatGrowth(data.revenueGrowth),
       icon: DollarSign,
     },
     {
       title: 'Tổng đơn hàng',
       value: data.totalOrders,
-      growth: `+${data.ordersGrowth}%`,
+      growth: formatGrowth(data.ordersGrowth),
       icon: ShoppingBag,
     },
     {
       title: 'Khách hàng đang hoạt động',
       value: data.totalCustomers,
-      growth: `+${data.customersGrowth}%`,
+      growth: formatGrowth(data.customersGrowth),
       icon: Users,
     },
     {
@@ -128,7 +131,7 @@ export default function AdminDashboardPage() {
             <p className="text-[11px] text-foreground-muted">Doanh thu quyết toán hằng ngày</p>
           </div>
           <span className="text-xs font-mono font-bold bg-bg-secondary px-2.5 py-1 rounded-full border border-border">
-            Đơn hàng trung bình: {formatVND(data.averageOrderValue)}
+            Đơn trung bình: {formatVND(data.averageOrderValue)} ({formatGrowth(data.aovGrowth)})
           </span>
         </div>
 
@@ -216,7 +219,7 @@ export default function AdminDashboardPage() {
               data.topProducts?.map((p: any) => (
                 <div key={p.id} className="py-3 flex items-center gap-3 text-xs">
                   <div className="relative w-10 h-10 rounded-input overflow-hidden bg-bg-secondary flex-shrink-0">
-                    <Image src={p.image} alt={p.name} fill className="object-cover" />
+                    <Image src={p.image} alt={p.name} fill sizes="40px" className="object-cover" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <span className="font-bold text-foreground truncate block">{p.name}</span>

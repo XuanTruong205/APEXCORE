@@ -7,10 +7,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ProductFilterDto } from './dto/product-filter.dto';
 import { CreateProductDto, UpdateProductDto } from './dto/create-product.dto';
-import { Prisma, ProductStatus } from '@prisma/client';
+import { Prisma, ProductStatus, ReviewStatus } from '@prisma/client';
+import { TtlCache } from '../common/cache/ttl-cache';
 
 @Injectable()
 export class ProductsService {
+  private readonly readCache = new TtlCache(100);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async findAllForAdmin(status?: ProductStatus) {
@@ -35,12 +38,20 @@ export class ProductsService {
       const avgRating = reviewCount
         ? Number((product.reviews.reduce((total, review) => total + review.rating, 0) / reviewCount).toFixed(1))
         : 0;
-      const { reviews, ...rest } = product;
+      const { reviews: _reviews, ...rest } = product;
       return { ...rest, avgRating, reviewCount };
     });
   }
 
   async findAll(filters: ProductFilterDto) {
+    return this.readCache.getOrCreate(
+      `list:${JSON.stringify(filters)}`,
+      15_000,
+      () => this.findAllUncached(filters),
+    );
+  }
+
+  private async findAllUncached(filters: ProductFilterDto) {
     const {
       page = 1,
       limit = 20,
@@ -118,43 +129,80 @@ export class ProductsService {
       };
     }
 
+    const cardInclude = {
+      brand: true,
+      category: true,
+      images: { orderBy: { displayOrder: 'asc' as const } },
+      variants: {
+        where: { status: ProductStatus.ACTIVE },
+        include: { color: true, size: true },
+      },
+      reviews: {
+        where: { status: ReviewStatus.APPROVED },
+        select: { rating: true },
+      },
+    } satisfies Prisma.ProductInclude;
+    type CatalogProduct = Prisma.ProductGetPayload<{ include: typeof cardInclude }>;
+
     // Determine orderBy
-    let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
+    let orderBy:
+      | Prisma.ProductOrderByWithRelationInput
+      | Prisma.ProductOrderByWithRelationInput[] = { createdAt: 'desc' };
     if (sort === 'price_asc') {
       orderBy = { basePrice: 'asc' };
     } else if (sort === 'price_desc') {
       orderBy = { basePrice: 'desc' };
     } else if (sort === 'popular') {
-      orderBy = { isFeatured: 'desc' };
+      orderBy = [{ orderItems: { _count: 'desc' } }, { createdAt: 'desc' }];
     }
 
-    const [total, products] = await Promise.all([
-      this.prisma.product.count({ where }),
-      this.prisma.product.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy,
-        include: {
-          brand: true,
-          category: true,
-          images: {
-            orderBy: { displayOrder: 'asc' },
-          },
-          variants: {
-            where: { status: ProductStatus.ACTIVE },
-            include: {
-              color: true,
-              size: true,
+    let total: number;
+    let products: CatalogProduct[];
+
+    if (sort === 'rating' || rating !== undefined) {
+      const candidates = await this.prisma.product.findMany({ where, select: { id: true } });
+      const candidateIds = candidates.map(({ id }) => id);
+      const ratingRows = candidateIds.length
+        ? await this.prisma.review.groupBy({
+            by: ['productId'],
+            where: {
+              productId: { in: candidateIds },
+              status: ReviewStatus.APPROVED,
             },
-          },
-          reviews: {
-            where: { status: 'APPROVED' },
-            select: { rating: true },
-          },
-        },
-      }),
-    ]);
+            _avg: { rating: true },
+          })
+        : [];
+      const ratings = new Map(
+        ratingRows.map((row) => [row.productId, row._avg.rating ?? 0]),
+      );
+      const rankedIds = candidateIds
+        .filter((id) => rating === undefined || (ratings.get(id) ?? 0) >= rating)
+        .sort((left, right) => (ratings.get(right) ?? 0) - (ratings.get(left) ?? 0));
+
+      total = rankedIds.length;
+      const pageIds = rankedIds.slice(skip, skip + limit);
+      const pageProducts = pageIds.length
+        ? await this.prisma.product.findMany({
+            where: { id: { in: pageIds } },
+            include: cardInclude,
+          })
+        : [];
+      const byId = new Map(pageProducts.map((product) => [product.id, product]));
+      products = pageIds
+        .map((id) => byId.get(id))
+        .filter((product): product is CatalogProduct => Boolean(product));
+    } else {
+      [total, products] = await Promise.all([
+        this.prisma.product.count({ where }),
+        this.prisma.product.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy,
+          include: cardInclude,
+        }),
+      ]);
+    }
 
     // Format products with rating averages
     const formattedProducts = products.map((p) => {
@@ -162,21 +210,16 @@ export class ProductsService {
       const avgRating =
         reviewCount > 0
           ? Number((p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount).toFixed(1))
-          : 5.0;
+          : 0;
 
       // Clean up reviews from return object to keep payload lightweight
-      const { reviews, ...rest } = p;
+      const { reviews: _reviews, ...rest } = p;
       return {
         ...rest,
         avgRating,
         reviewCount,
       };
     });
-
-    // If sorting by rating, do in-memory sort
-    if (sort === 'rating') {
-      formattedProducts.sort((a, b) => b.avgRating - a.avgRating);
-    }
 
     const totalPages = Math.ceil(total / limit);
 
@@ -194,6 +237,12 @@ export class ProductsService {
   }
 
   async findBySlug(slug: string) {
+    return this.readCache.getOrCreate(`detail:${slug}`, 15_000, () =>
+      this.findBySlugUncached(slug),
+    );
+  }
+
+  private async findBySlugUncached(slug: string) {
     const product = await this.prisma.product.findUnique({
       where: { slug, status: ProductStatus.ACTIVE },
       include: {
@@ -241,7 +290,7 @@ export class ProductsService {
       }
     });
 
-    const avgRating = totalReviews > 0 ? Number((ratingSum / totalReviews).toFixed(1)) : 5.0;
+    const avgRating = totalReviews > 0 ? Number((ratingSum / totalReviews).toFixed(1)) : 0;
 
     const percentages = {
       5: totalReviews > 0 ? Math.round((breakdown[5] / totalReviews) * 100) : 0,
@@ -265,6 +314,13 @@ export class ProductsService {
   }
 
   async findRelated(slug: string, limit = 4) {
+    const safeLimit = Math.min(12, Math.max(1, limit));
+    return this.readCache.getOrCreate(`related:${slug}:${safeLimit}`, 30_000, () =>
+      this.findRelatedUncached(slug, safeLimit),
+    );
+  }
+
+  private async findRelatedUncached(slug: string, limit: number) {
     const current = await this.prisma.product.findUnique({
       where: { slug },
       select: { id: true, categoryId: true, brandId: true, sport: true },
@@ -307,7 +363,7 @@ export class ProductsService {
         reviewCount > 0
           ? Number((p.reviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount).toFixed(1))
           : 5.0;
-      const { reviews, ...rest } = p;
+      const { reviews: _reviews, ...rest } = p;
       return {
         ...rest,
         avgRating,
@@ -317,6 +373,10 @@ export class ProductsService {
   }
 
   async getFacets() {
+    return this.readCache.getOrCreate('facets', 120_000, () => this.getFacetsUncached());
+  }
+
+  private async getFacetsUncached() {
     const [brands, categories, colors, sizes] = await Promise.all([
       this.prisma.brand.findMany({ where: { active: true } }),
       this.prisma.category.findMany({ where: { active: true } }),
@@ -344,7 +404,7 @@ export class ProductsService {
     const { images = [], variants = [], ...productData } = dto;
     this.assertImagePrimarySelection(images);
 
-    return this.prisma.product.create({
+    const created = await this.prisma.product.create({
       data: {
         ...productData,
         images: {
@@ -373,6 +433,8 @@ export class ProductsService {
         },
       },
     });
+    this.readCache.clear();
+    return created;
   }
 
   async update(id: string, dto: UpdateProductDto) {
@@ -384,7 +446,7 @@ export class ProductsService {
     const { images, variants, ...productData } = dto;
     if (images) this.assertImagePrimarySelection(images);
 
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       if (productData.status === ProductStatus.ACTIVE) {
         await tx.productVariant.updateMany({
           where: {
@@ -486,6 +548,8 @@ export class ProductsService {
         },
       });
     });
+    this.readCache.clear();
+    return updated;
   }
 
   async delete(id: string) {
@@ -494,7 +558,7 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const archived = await this.prisma.$transaction(async (tx) => {
       await tx.productVariant.updateMany({
         where: { productId: id },
         data: { status: ProductStatus.ARCHIVED },
@@ -504,6 +568,8 @@ export class ProductsService {
         data: { status: ProductStatus.ARCHIVED },
       });
     });
+    this.readCache.clear();
+    return archived;
   }
 
   private assertImagePrimarySelection(images: Array<{ isPrimary?: boolean }>) {

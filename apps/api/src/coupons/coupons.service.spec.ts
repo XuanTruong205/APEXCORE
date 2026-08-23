@@ -6,7 +6,6 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 describe('CouponsService', () => {
   let service: CouponsService;
-  let prisma: PrismaService;
 
   const mockPrismaService = {
     coupon: {
@@ -29,7 +28,6 @@ describe('CouponsService', () => {
     }).compile();
 
     service = module.get<CouponsService>(CouponsService);
-    prisma = module.get<PrismaService>(PrismaService);
     jest.clearAllMocks();
   });
 

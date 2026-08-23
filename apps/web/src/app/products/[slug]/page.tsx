@@ -245,6 +245,7 @@ export default function ProductDetailPage() {
                     src={img.url}
                     alt={`${product.name} thumbnail ${idx + 1}`}
                     fill
+                    sizes="(min-width: 640px) 80px, 64px"
                     className="object-cover object-center"
                   />
                 </button>
@@ -258,6 +259,7 @@ export default function ProductDetailPage() {
               src={product.images[selectedImageIdx]?.url || product.images[0]?.url}
               alt={product.name}
               fill
+              sizes="(min-width: 1024px) 58vw, 100vw"
               priority
               className="object-cover object-center"
             />
@@ -291,7 +293,7 @@ export default function ProductDetailPage() {
 
             {/* Rating & Review Jump */}
             <div className="flex items-center gap-3 mt-2">
-              <RatingStars rating={product.avgRating || 5.0} />
+              <RatingStars rating={product.avgRating ?? 0} />
               <span className="text-xs font-bold text-foreground">
                 {product.avgRating?.toFixed(1) || '5.0'}
               </span>

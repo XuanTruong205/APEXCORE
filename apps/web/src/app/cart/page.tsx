@@ -125,11 +125,12 @@ export default function CartPage() {
                   href={`/products/${item.variant.product.slug}`}
                   className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-card overflow-hidden bg-bg-secondary flex-shrink-0"
                 >
-                  <Image
-                    src={image}
-                    alt={item.variant.product.name}
-                    fill
-                    className="object-cover object-center"
+                    <Image
+                      src={image}
+                      alt={item.variant.product.name}
+                      fill
+                      sizes="(min-width: 640px) 128px, 96px"
+                      className="object-cover object-center"
                   />
                 </Link>
 

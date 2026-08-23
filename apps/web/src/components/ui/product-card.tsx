@@ -17,9 +17,10 @@ import { SPORT_LABELS } from '../../lib/product-labels';
 interface ProductCardProps {
   product: Product;
   className?: string;
+  priority?: boolean;
 }
 
-export const ProductCard = memo(function ProductCard({ product, className }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, className, priority = false }: ProductCardProps) {
   const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
   const [addingVariantId, setAddingVariantId] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
   const displayPrice = product.salePrice ?? product.basePrice;
 
   // Extract unique active sizes for quick add
-  const availableVariants = product.variants?.filter((v) => v.stock > 0) || [];
+  const availableVariants = product.variants?.filter((v) => v.stock - v.reservedStock > 0) || [];
   const uniqueSizes = Array.from(
     new Map(availableVariants.map((v) => [v.size.code, v])).values(),
   ).slice(0, 5);
@@ -88,6 +89,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
           src={isHovered && hoverImage ? hoverImage : primaryImage}
           alt={product.name}
           fill
+          priority={priority}
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
         />
@@ -148,7 +150,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
           <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">
             {product.brand?.name} • {SPORT_LABELS[product.sport]}
           </span>
-          <RatingStars className="shrink-0" rating={product.avgRating || 5.0} count={product.reviewCount} />
+          <RatingStars className="shrink-0" rating={product.avgRating ?? 0} count={product.reviewCount} />
         </div>
 
         <Link href={`/products/${product.slug}`} className="block transition-colors group-hover:text-brand">

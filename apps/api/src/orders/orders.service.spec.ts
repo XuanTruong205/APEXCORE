@@ -6,7 +6,6 @@ import { BadRequestException } from '@nestjs/common';
 
 describe('OrdersService', () => {
   let service: OrdersService;
-  let prisma: PrismaService;
 
   const mockPrismaService = {
     $transaction: jest.fn(),
@@ -30,7 +29,6 @@ describe('OrdersService', () => {
     }).compile();
 
     service = module.get<OrdersService>(OrdersService);
-    prisma = module.get<PrismaService>(PrismaService);
     jest.clearAllMocks();
   });
 
@@ -74,10 +72,19 @@ describe('OrdersService', () => {
       mockPrismaService.$transaction.mockImplementation(async (callback) => {
         const tx = {
           order: {
-            findUnique: jest.fn().mockResolvedValue(mockOrder),
+            findUnique: jest
+              .fn()
+              .mockResolvedValueOnce(mockOrder)
+              .mockResolvedValueOnce({ ...mockOrder, status: OrderStatus.CONFIRMED }),
             update: jest.fn().mockResolvedValue({ ...mockOrder, status: OrderStatus.CONFIRMED }),
           },
+          orderStatusHistory: {
+            create: jest.fn().mockResolvedValue({}),
+          },
           notification: {
+            create: jest.fn().mockResolvedValue({}),
+          },
+          outboxEvent: {
             create: jest.fn().mockResolvedValue({}),
           },
         };
@@ -116,6 +123,47 @@ describe('OrdersService', () => {
         ),
       ).resolves.toBe(existingOrder);
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('loads all requested variants in one database query', async () => {
+      mockPrismaService.order.findFirst.mockResolvedValueOnce(null);
+      const findMany = jest.fn().mockResolvedValue([]);
+      mockPrismaService.$transaction.mockImplementationOnce(async (callback) =>
+        callback({
+          order: { findFirst: jest.fn().mockResolvedValue(null) },
+          productVariant: { findMany },
+        }),
+      );
+
+      await expect(
+        service.createOrder(
+          'user-1',
+          {
+            items: [
+              { variantId: 'variant-1', quantity: 1 },
+              { variantId: 'variant-2', quantity: 2 },
+            ],
+            shippingAddress: {
+              fullName: 'A Customer',
+              phone: '0900000000',
+              province: 'HCM',
+              district: 'District 1',
+              ward: 'Ben Nghe',
+              addressLine: '1 Example Street',
+            },
+            shippingMethod: ShippingMethod.STANDARD,
+            paymentMethod: PaymentMethod.COD,
+          },
+          'checkout-key-batch',
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(findMany).toHaveBeenCalledTimes(1);
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['variant-1', 'variant-2'] } },
+        }),
+      );
     });
   });
 });

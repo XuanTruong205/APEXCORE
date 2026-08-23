@@ -65,6 +65,8 @@ export function getUserFriendlyMessage(message?: unknown, fallback = 'Đã có l
 }
 
 class ApiClient {
+  private refreshPromise: Promise<string | null> | null = null;
+
   private getAccessToken(): string | null {
     if (typeof window === 'undefined') return null;
     return localStorage.getItem('apexcore_access_token');
@@ -76,6 +78,41 @@ class ApiClient {
     if (refreshToken) {
       localStorage.setItem('apexcore_refresh_token', refreshToken);
     }
+  }
+
+  private clearTokens() {
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem('apexcore_access_token');
+    localStorage.removeItem('apexcore_refresh_token');
+  }
+
+  private refreshAccessToken(refreshToken: string): Promise<string | null> {
+    if (this.refreshPromise) return this.refreshPromise;
+
+    this.refreshPromise = fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.data?.accessToken) {
+          this.clearTokens();
+          return null;
+        }
+
+        this.setTokens(data.data.accessToken, data.data.refreshToken);
+        return data.data.accessToken as string;
+      })
+      .catch(() => {
+        this.clearTokens();
+        return null;
+      })
+      .finally(() => {
+        this.refreshPromise = null;
+      });
+
+    return this.refreshPromise;
   }
 
   async request<T>(
@@ -102,27 +139,15 @@ class ApiClient {
       if (response.status === 401 && typeof window !== 'undefined') {
         const refreshToken = localStorage.getItem('apexcore_refresh_token');
         if (refreshToken && !endpoint.includes('/auth/refresh')) {
-          try {
-            const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ refreshToken }),
+          const renewedAccessToken = await this.refreshAccessToken(refreshToken);
+          if (renewedAccessToken) {
+            return this.request<T>(endpoint, {
+              ...options,
+              headers: {
+                ...options.headers,
+                Authorization: `Bearer ${renewedAccessToken}`,
+              },
             });
-            const refreshData = await refreshRes.json();
-            if (refreshData.success && refreshData.data?.accessToken) {
-              this.setTokens(refreshData.data.accessToken, refreshData.data.refreshToken);
-              // Retry initial request with new access token
-              return this.request<T>(endpoint, {
-                ...options,
-                headers: {
-                  ...options.headers,
-                  Authorization: `Bearer ${refreshData.data.accessToken}`,
-                },
-              });
-            }
-          } catch {
-            localStorage.removeItem('apexcore_access_token');
-            localStorage.removeItem('apexcore_refresh_token');
           }
         }
       }
@@ -148,7 +173,7 @@ class ApiClient {
     return this.request<T>(endpoint, { ...options, method: 'GET' });
   }
 
-  post<T>(endpoint: string, body?: any, options?: RequestInit) {
+  post<T>(endpoint: string, body?: unknown, options?: RequestInit) {
     return this.request<T>(endpoint, {
       ...options,
       method: 'POST',
@@ -156,7 +181,7 @@ class ApiClient {
     });
   }
 
-  patch<T>(endpoint: string, body?: any, options?: RequestInit) {
+  patch<T>(endpoint: string, body?: unknown, options?: RequestInit) {
     return this.request<T>(endpoint, {
       ...options,
       method: 'PATCH',

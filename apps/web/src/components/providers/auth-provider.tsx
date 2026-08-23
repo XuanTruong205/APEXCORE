@@ -8,6 +8,7 @@ import { useWishlistStore } from '../../stores/use-wishlist-store';
 export function AuthProvider({ children }: { children: ReactNode }) {
   const checkAuth = useAuthStore((s) => s.checkAuth);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoading = useAuthStore((s) => s.isLoading);
   const fetchCart = useCartStore((s) => s.fetchCart);
   const resetCart = useCartStore((s) => s.resetCart);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
@@ -17,13 +18,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [checkAuth]);
 
   useEffect(() => {
+    if (isLoading) return;
+
     if (isAuthenticated) {
       fetchCart();
       fetchWishlist();
     } else {
       resetCart();
     }
-  }, [isAuthenticated, fetchCart, fetchWishlist, resetCart]);
+  }, [isAuthenticated, isLoading, fetchCart, fetchWishlist, resetCart]);
 
   return <>{children}</>;
 }

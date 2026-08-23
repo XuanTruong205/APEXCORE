@@ -8,6 +8,7 @@ import {
   Query,
   Body,
   UseGuards,
+  Header,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
@@ -26,6 +27,7 @@ export class ProductsController {
 
   @Public()
   @Get()
+  @Header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
   @ApiOperation({ summary: 'List and filter active products with pagination & facets' })
   async findAll(@Query() filters: ProductFilterDto) {
     return this.productsService.findAll(filters);
@@ -33,6 +35,7 @@ export class ProductsController {
 
   @Public()
   @Get('facets')
+  @Header('Cache-Control', 'public, max-age=120, stale-while-revalidate=300')
   @ApiOperation({ summary: 'Get all available filter facets (brands, categories, colors, sizes)' })
   async getFacets() {
     return this.productsService.getFacets();
@@ -49,6 +52,7 @@ export class ProductsController {
 
   @Public()
   @Get(':slug')
+  @Header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60')
   @ApiOperation({ summary: 'Get product detail by slug with variants and rating breakdown' })
   async findBySlug(@Param('slug') slug: string) {
     return this.productsService.findBySlug(slug);
@@ -56,6 +60,7 @@ export class ProductsController {
 
   @Public()
   @Get(':slug/related')
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
   @ApiOperation({ summary: 'Get related products recommendation' })
   async findRelated(@Param('slug') slug: string, @Query('limit') limit?: number) {
     return this.productsService.findRelated(slug, limit ? Number(limit) : 4);

@@ -5,9 +5,11 @@ node_modules/
 
 # Next.js
 .next/
+.next-dev/
 out/
 build/
 dist/
+*.tsbuildinfo
 
 # Logs
 npm-debug.log*

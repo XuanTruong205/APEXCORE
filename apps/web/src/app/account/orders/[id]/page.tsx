@@ -192,11 +192,12 @@ export default function OrderDetailPage() {
             {order.items.map((item: any) => (
               <div key={item.id} className="py-4 flex gap-4">
                 <div className="relative w-16 h-16 rounded-input overflow-hidden bg-bg-secondary flex-shrink-0">
-                  <Image
-                    src={item.image}
-                    alt={item.productName}
-                    fill
-                    className="object-cover object-center"
+                    <Image
+                      src={item.image}
+                      alt={item.productName}
+                      fill
+                      sizes="64px"
+                      className="object-cover object-center"
                   />
                 </div>
                 <div className="flex-1 min-w-0">

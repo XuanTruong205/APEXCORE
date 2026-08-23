@@ -7,15 +7,17 @@ import { User, Role } from '@apexcore/types';
 import { formatDate } from '../../../lib/utils';
 import { Badge } from '../../../components/ui/badge';
 import { toast } from 'sonner';
+import { useAuthStore } from '../../../stores/use-auth-store';
 
 export default function AdminCustomersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const currentUser = useAuthStore((state) => state.user);
 
   async function loadUsers() {
     setIsLoading(true);
-    const res = await api.get<User[]>('/users');
+    const res = await api.get<User[]>('/admin/customers?limit=100');
     if (res.success && res.data) {
       setUsers(res.data);
     }
@@ -28,7 +30,9 @@ export default function AdminCustomersPage() {
 
   const handleToggleStatus = async (user: User) => {
     const nextStatus = !user.isActive;
-    const res = await api.patch(`/users/${user.id}`, { isActive: nextStatus });
+    const res = await api.patch(`/admin/customers/${user.id}/status`, {
+      isActive: nextStatus,
+    });
     if (res.success) {
       toast.success(`Người dùng ${user.fullName} hiện ${nextStatus ? 'đang hoạt động' : 'đã bị vô hiệu hóa'}`);
       loadUsers();
@@ -83,7 +87,7 @@ export default function AdminCustomersPage() {
                     <span className="font-bold text-foreground block">{u.fullName}</span>
                     <span className="text-foreground-muted text-[11px]">{u.email}</span>
                   </td>
-                  <td className="p-4 text-foreground-secondary">{u.phone || '—'}</td>
+                  <td className="p-4 text-foreground-secondary">{u.phone || 'Chưa cập nhật'}</td>
                   <td className="p-4">
                     <span className="font-mono font-bold uppercase text-[11px]">{u.role}</span>
                   </td>
@@ -94,14 +98,14 @@ export default function AdminCustomersPage() {
                     </Badge>
                   </td>
                   <td className="p-4 text-right">
-                    {u.role !== Role.ADMIN && (
+                    {currentUser?.role === Role.ADMIN && u.role !== Role.ADMIN && (
                       <button
                         onClick={() => handleToggleStatus(u)}
                         className={`text-[11px] font-bold hover:underline ${
                           u.isActive ? 'text-status-error' : 'text-status-success'
                         }`}
                       >
-                        {u.isActive ? 'Suspend' : 'Activate'}
+                        {u.isActive ? 'Vô hiệu hóa' : 'Kích hoạt'}
                       </button>
                     )}
                   </td>

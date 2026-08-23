@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { X, ChevronRight, User, ShoppingBag, Heart, ShieldCheck, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../stores/use-auth-store';
@@ -19,17 +19,28 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const logout = useAuthStore((s) => s.logout);
   const wishlistCount = useWishlistStore((s) => s.items.length);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
+      requestAnimationFrame(() => closeButtonRef.current?.focus());
     } else {
       document.body.style.overflow = 'unset';
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (isOpen) previousFocus?.focus();
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -46,21 +57,28 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden lg:hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden lg:hidden" role="presentation">
       {/* Backdrop */}
       <div
         onClick={onClose}
+        aria-hidden="true"
         className="fixed inset-0 bg-primary/50 backdrop-blur-sm transition-opacity duration-300 animate-fade-in"
       />
 
       <div className="fixed inset-y-0 left-0 max-w-full flex pr-12">
-        <div className="w-screen max-w-sm bg-surface shadow-2xl flex flex-col justify-between animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-navigation-title"
+          className="w-screen max-w-sm bg-surface shadow-2xl flex flex-col justify-between animate-fade-in"
+        >
           {/* Header */}
           <div className="p-5 border-b border-border flex items-center justify-between">
-            <span className="font-black text-xl tracking-tighter uppercase text-foreground">
+            <span id="mobile-navigation-title" className="font-black text-xl tracking-tighter uppercase text-foreground">
               APEX<span className="text-foreground-muted font-normal">CORE</span>
             </span>
             <button
+              ref={closeButtonRef}
               onClick={onClose}
               aria-label="Đóng menu"
               className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-bg-soft text-foreground-secondary"

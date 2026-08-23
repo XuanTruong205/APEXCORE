@@ -69,7 +69,7 @@ export class WishlistService {
             )
           : 5.0;
 
-      const { reviews, ...restProduct } = item.product;
+      const { reviews: _reviews, ...restProduct } = item.product;
       return {
         ...item,
         product: {

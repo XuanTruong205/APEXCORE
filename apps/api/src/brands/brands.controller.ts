@@ -7,6 +7,7 @@ import {
   Param,
   Body,
   UseGuards,
+  Header,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { BrandsService } from './brands.service';
@@ -22,6 +23,7 @@ export class BrandsController {
 
   @Public()
   @Get()
+  @Header('Cache-Control', 'public, max-age=120, stale-while-revalidate=300')
   @ApiOperation({ summary: 'Get all active sports brands' })
   async findAll() {
     return this.brandsService.findAll();
@@ -29,6 +31,7 @@ export class BrandsController {
 
   @Public()
   @Get(':slug')
+  @Header('Cache-Control', 'public, max-age=120, stale-while-revalidate=300')
   @ApiOperation({ summary: 'Get brand details by slug' })
   async findBySlug(@Param('slug') slug: string) {
     return this.brandsService.findBySlug(slug);

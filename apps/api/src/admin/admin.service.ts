@@ -1,37 +1,85 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OrderStatus, PaymentStatus, Role } from '@apexcore/types';
+import { PaymentStatus, ProductStatus, Role } from '@apexcore/types';
+import { Prisma } from '@prisma/client';
+
+export function calculatePercentageChange(current: number, previous: number): number {
+  if (previous === 0) return current === 0 ? 0 : 100;
+  return Number((((current - previous) / previous) * 100).toFixed(1));
+}
+
+function startOfUtcDay(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+}
 
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getDashboardAnalytics() {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const today = startOfUtcDay(new Date());
+    const currentPeriodStart = new Date(today);
+    currentPeriodStart.setUTCDate(currentPeriodStart.getUTCDate() - 29);
+    const previousPeriodStart = new Date(currentPeriodStart);
+    previousPeriodStart.setUTCDate(previousPeriodStart.getUTCDate() - 30);
+    const chartStart = new Date(today);
+    chartStart.setUTCDate(chartStart.getUTCDate() - 13);
+
+    const currentPeriod = { gte: currentPeriodStart };
+    const previousPeriod = { gte: previousPeriodStart, lt: currentPeriodStart };
+    const paidCurrentWhere = {
+      paymentStatus: PaymentStatus.PAID,
+      createdAt: currentPeriod,
+    };
+    const paidPreviousWhere = {
+      paymentStatus: PaymentStatus.PAID,
+      createdAt: previousPeriod,
+    };
 
     const [
       totalOrders,
       totalCustomers,
-      paidOrders,
+      allTimePaid,
+      currentPaid,
+      previousPaid,
+      currentOrderCount,
+      previousOrderCount,
+      currentCustomerCount,
+      previousCustomerCount,
       lowStockCount,
+      chartOrders,
       recentOrders,
       recentUsers,
       recentProducts,
+      topOrderItems,
     ] = await Promise.all([
       this.prisma.order.count(),
-      this.prisma.user.count({ where: { role: Role.CUSTOMER } }),
-      this.prisma.order.findMany({
-        where: {
-          paymentStatus: PaymentStatus.PAID,
-        },
-        select: {
-          total: true,
-          createdAt: true,
-        },
+      this.prisma.user.count({ where: { role: Role.CUSTOMER, isActive: true } }),
+      this.prisma.order.aggregate({
+        where: { paymentStatus: PaymentStatus.PAID },
+        _sum: { total: true },
+        _avg: { total: true },
+      }),
+      this.prisma.order.aggregate({ where: paidCurrentWhere, _sum: { total: true }, _avg: { total: true } }),
+      this.prisma.order.aggregate({ where: paidPreviousWhere, _sum: { total: true }, _avg: { total: true } }),
+      this.prisma.order.count({ where: { createdAt: currentPeriod } }),
+      this.prisma.order.count({ where: { createdAt: previousPeriod } }),
+      this.prisma.user.count({
+        where: { role: Role.CUSTOMER, isActive: true, createdAt: currentPeriod },
+      }),
+      this.prisma.user.count({
+        where: { role: Role.CUSTOMER, isActive: true, createdAt: previousPeriod },
       }),
       this.prisma.productVariant.count({
-        where: { stock: { lte: 5 } },
+        where: {
+          stock: { lte: 5 },
+          status: { in: [ProductStatus.ACTIVE, ProductStatus.OUT_OF_STOCK] },
+          product: { status: ProductStatus.ACTIVE },
+        },
+      }),
+      this.prisma.order.findMany({
+        where: { paymentStatus: PaymentStatus.PAID, createdAt: { gte: chartStart } },
+        select: { total: true, createdAt: true },
       }),
       this.prisma.order.findMany({
         take: 6,
@@ -62,11 +110,21 @@ export class AdminService {
           images: { where: { isPrimary: true } },
         },
       }),
+      this.prisma.orderItem.groupBy({
+        by: ['productId', 'productName', 'image'],
+        where: { order: { paymentStatus: PaymentStatus.PAID } },
+        _sum: { quantity: true, subtotal: true },
+        orderBy: { _sum: { quantity: 'desc' } },
+        take: 5,
+      }),
     ]);
 
-    const totalRevenue = paidOrders.reduce((sum, o) => sum + o.total, 0);
-    const averageOrderValue =
-      paidOrders.length > 0 ? Math.round(totalRevenue / paidOrders.length) : 0;
+    const totalRevenue = allTimePaid._sum.total ?? 0;
+    const averageOrderValue = Math.round(allTimePaid._avg.total ?? 0);
+    const currentRevenue = currentPaid._sum.total ?? 0;
+    const previousRevenue = previousPaid._sum.total ?? 0;
+    const currentAov = currentPaid._avg.total ?? 0;
+    const previousAov = previousPaid._avg.total ?? 0;
 
     // Generate revenue timeline for last 14 days
     const revenueTimelineMap: Record<string, { date: string; revenue: number; orders: number }> = {};
@@ -74,24 +132,16 @@ export class AdminService {
     for (let i = 13; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(5, 10); // MM-DD
-      revenueTimelineMap[key] = { date: key, revenue: 0, orders: 0 };
+      const key = d.toISOString().slice(0, 10);
+      revenueTimelineMap[key] = { date: key.slice(5), revenue: 0, orders: 0 };
     }
 
-    paidOrders.forEach((o) => {
-      const key = new Date(o.createdAt).toISOString().slice(5, 10);
+    chartOrders.forEach((order) => {
+      const key = new Date(order.createdAt).toISOString().slice(0, 10);
       if (revenueTimelineMap[key]) {
-        revenueTimelineMap[key].revenue += o.total;
+        revenueTimelineMap[key].revenue += order.total;
         revenueTimelineMap[key].orders += 1;
       }
-    });
-
-    // Top selling products based on order items
-    const topOrderItems = await this.prisma.orderItem.groupBy({
-      by: ['productId', 'productName', 'image'],
-      _sum: { quantity: true, subtotal: true },
-      orderBy: { _sum: { quantity: 'desc' } },
-      take: 5,
     });
 
     const topProducts = topOrderItems.map((item) => ({
@@ -104,13 +154,13 @@ export class AdminService {
 
     return {
       revenue: totalRevenue,
-      revenueGrowth: 18.4,
+      revenueGrowth: calculatePercentageChange(currentRevenue, previousRevenue),
       totalOrders,
-      ordersGrowth: 12.5,
+      ordersGrowth: calculatePercentageChange(currentOrderCount, previousOrderCount),
       totalCustomers,
-      customersGrowth: 9.8,
+      customersGrowth: calculatePercentageChange(currentCustomerCount, previousCustomerCount),
       averageOrderValue,
-      aovGrowth: 5.2,
+      aovGrowth: calculatePercentageChange(currentAov, previousAov),
       lowStockCount,
       revenueChart: Object.values(revenueTimelineMap),
       recentOrders,
@@ -121,8 +171,10 @@ export class AdminService {
   }
 
   async getAllUsers(page = 1, limit = 20, search?: string) {
-    const skip = (page - 1) * limit;
-    const where: any = {};
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const skip = (safePage - 1) * safeLimit;
+    const where: Prisma.UserWhereInput = { role: Role.CUSTOMER };
 
     if (search) {
       where.OR = [
@@ -137,7 +189,7 @@ export class AdminService {
       this.prisma.user.findMany({
         where,
         skip,
-        take: limit,
+        take: safeLimit,
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
@@ -157,18 +209,25 @@ export class AdminService {
     return {
       data: users,
       meta: {
-        page,
-        limit,
+        page: safePage,
+        limit: safeLimit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.ceil(total / safeLimit),
       },
     };
   }
 
   async toggleUserStatus(userId: string, isActive: boolean) {
-    return this.prisma.user.update({
-      where: { id: userId },
+    const changed = await this.prisma.user.updateMany({
+      where: { id: userId, role: Role.CUSTOMER },
       data: { isActive },
+    });
+    if (changed.count === 0) {
+      throw new NotFoundException('Customer not found');
+    }
+
+    return this.prisma.user.findUnique({
+      where: { id: userId },
       select: {
         id: true,
         fullName: true,

@@ -1,7 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, TransformFnParams, Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, Max, Min } from 'class-validator';
 import { SportCategory, Gender } from '@apexcore/types';
+
+function parseBooleanQuery({ value, obj, key }: TransformFnParams) {
+  const rawValue = obj?.[key] ?? value;
+  if (rawValue === true || rawValue === 'true') return true;
+  if (rawValue === false || rawValue === 'false') return false;
+  return rawValue;
+}
 
 export class ProductFilterDto {
   @ApiPropertyOptional({ default: 1 })
@@ -78,19 +85,19 @@ export class ProductFilterDto {
 
   @ApiPropertyOptional({ description: 'Featured products only' })
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(parseBooleanQuery)
   @IsBoolean()
   isFeatured?: boolean;
 
   @ApiPropertyOptional({ description: 'New arrivals only' })
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(parseBooleanQuery)
   @IsBoolean()
   isNew?: boolean;
 
   @ApiPropertyOptional({ description: 'In stock only' })
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(parseBooleanQuery)
   @IsBoolean()
   inStockOnly?: boolean;
 

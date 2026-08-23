@@ -42,12 +42,12 @@ export default function ShippingPage() {
           items={[
             {
               title: 'Giao hàng tiêu chuẩn',
-              description: 'Lựa chọn phù hợp cho hầu hết đơn hàng. Thời gian giao dự kiến 2–4 ngày làm việc sau khi gửi hàng.',
+              description: 'Lựa chọn phù hợp cho hầu hết đơn hàng. Thời gian giao dự kiến 2-4 ngày làm việc sau khi gửi hàng.',
               icon: Truck,
             },
             {
               title: 'Giao hàng hỏa tốc',
-              description: 'Dịch vụ nhanh hơn cho khu vực đủ điều kiện. Thời gian giao dự kiến 1–2 ngày làm việc sau khi gửi hàng.',
+              description: 'Dịch vụ nhanh hơn cho khu vực đủ điều kiện. Thời gian giao dự kiến 1-2 ngày làm việc sau khi gửi hàng.',
               icon: Clock3,
             },
             {

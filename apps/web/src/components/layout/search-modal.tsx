@@ -18,7 +18,9 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const popularTags = [
     'Giày chạy marathon tấm carbon',
@@ -32,6 +34,8 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   useEffect(() => {
     let focusTimer: ReturnType<typeof setTimeout> | undefined;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
 
     if (isOpen) {
       focusTimer = setTimeout(() => inputRef.current?.focus(), 50);
@@ -40,12 +44,48 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
       document.body.style.overflow = 'unset';
       setSearchTerm('');
       setResults([]);
+      setSearchError(false);
     }
     return () => {
       if (focusTimer) clearTimeout(focusTimer);
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = previousOverflow;
+      if (isOpen) previousFocus?.focus();
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,17 +93,24 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
     if (!searchTerm.trim()) {
       setResults([]);
       setIsLoading(false);
+      setSearchError(false);
       return;
     }
 
     const timer = setTimeout(async () => {
       setIsLoading(true);
+      setSearchError(false);
       try {
         const res = await api.get<Product[]>(`/products?search=${encodeURIComponent(searchTerm)}&limit=6`, {
           signal: controller.signal,
         });
         if (!controller.signal.aborted && res.success && res.data) {
           setResults(res.data);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setResults([]);
+          setSearchError(true);
         }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
@@ -79,19 +126,30 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-start items-center">
+    <div className="fixed inset-0 z-50 flex flex-col justify-start items-center" role="presentation">
       {/* Backdrop */}
       <div
         onClick={onClose}
+        aria-hidden="true"
         className="fixed inset-0 bg-primary/60 backdrop-blur-md transition-opacity duration-200 animate-fade-in"
       />
 
       {/* Search Container */}
-      <div className="relative z-10 w-full max-w-3xl bg-surface rounded-modal mt-12 md:mt-20 mx-4 shadow-modal border border-border overflow-hidden animate-scale-in">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="search-dialog-title"
+        className="relative z-10 w-full max-w-3xl bg-surface rounded-modal mt-12 md:mt-20 mx-4 shadow-modal border border-border overflow-hidden animate-scale-in"
+      >
         {/* Input Bar */}
         <div className="p-4 md:p-6 border-b border-border flex items-center gap-3">
           <Search className="w-6 h-6 text-foreground-muted flex-shrink-0" />
+          <label id="search-dialog-title" htmlFor="global-product-search" className="sr-only">
+            Tìm kiếm sản phẩm
+          </label>
           <input
+            id="global-product-search"
             ref={inputRef}
             type="text"
             value={searchTerm}
@@ -128,7 +186,12 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 )}
               </div>
 
-              {results.length === 0 && !isLoading ? (
+              {searchError ? (
+                <div className="text-center py-10" role="status">
+                  <p className="text-sm font-semibold text-foreground">Chưa thể tải kết quả tìm kiếm</p>
+                  <p className="text-xs text-foreground-muted mt-1">Vui lòng kiểm tra kết nối và thử lại.</p>
+                </div>
+              ) : results.length === 0 && !isLoading ? (
                 <div className="text-center py-10">
                   <p className="text-sm font-semibold text-foreground">
                     Không tìm thấy sản phẩm phù hợp với &quot;{searchTerm}&quot;
@@ -157,6 +220,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                             src={img}
                             alt={product.name}
                             fill
+                            sizes="56px"
                             className="object-cover object-center"
                           />
                         </div>

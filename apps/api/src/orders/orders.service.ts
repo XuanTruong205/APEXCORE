@@ -76,15 +76,18 @@ export class OrdersService {
         subtotal: number;
       }> = [];
 
+      const variants = await tx.productVariant.findMany({
+        where: { id: { in: itemsToOrder.map(({ variantId }) => variantId) } },
+        include: {
+          color: true,
+          size: true,
+          product: { include: { images: { where: { isPrimary: true } } } },
+        },
+      });
+      const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
+
       for (const item of itemsToOrder) {
-        const variant = await tx.productVariant.findUnique({
-          where: { id: item.variantId },
-          include: {
-            color: true,
-            size: true,
-            product: { include: { images: { where: { isPrimary: true } } } },
-          },
-        });
+        const variant = variantsById.get(item.variantId);
         if (!variant || variant.status !== 'ACTIVE' || variant.product.status !== 'ACTIVE') {
           throw new BadRequestException(`Item '${variant?.sku ?? item.variantId}' is unavailable`);
         }
@@ -549,7 +552,7 @@ export class OrdersService {
 
   private async runSerializable<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     let attempt = 0;
-    while (true) {
+    for (;;) {
       try {
         return await this.prisma.$transaction(work, {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

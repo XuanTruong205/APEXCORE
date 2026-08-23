@@ -142,7 +142,7 @@ export default function AdminCouponsPage() {
                     {c.usedCount} / {c.usageLimit || '∞'}
                   </td>
                   <td className="p-4 text-foreground-muted text-[11px]">
-                    {formatDate(c.startAt)} – {formatDate(c.expiredAt)}
+                    {formatDate(c.startAt)} - {formatDate(c.expiredAt)}
                   </td>
                   <td className="p-4 text-right">
                     <button

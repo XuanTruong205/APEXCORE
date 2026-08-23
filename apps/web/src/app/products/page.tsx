@@ -22,6 +22,8 @@ function ProductListingContent() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   // Parse filters from URL
@@ -49,22 +51,47 @@ function ProductListingContent() {
 
   // Fetch filtered products
   useEffect(() => {
+    const controller = new AbortController();
+
     async function loadProducts() {
       setIsLoading(true);
+      setLoadError('');
       const params = new URLSearchParams(searchParams.toString());
       if (!params.has('limit')) params.set('limit', '24');
 
-      const res = await api.get<any>(`/products?${params.toString()}`);
+      const res = await api.get<Product[]>(`/products?${params.toString()}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+
       if (res.success && res.data) {
         setProducts(res.data);
-        if (res.meta) {
-          setTotalCount(res.meta.total);
-        }
+        setTotalCount(res.meta?.total ?? res.data.length);
+      } else {
+        setProducts([]);
+        setTotalCount(0);
+        setLoadError(res.message || 'Không thể tải danh mục sản phẩm.');
       }
       setIsLoading(false);
     }
     loadProducts();
-  }, [searchParams]);
+
+    return () => controller.abort();
+  }, [searchParams, reloadKey]);
+
+  useEffect(() => {
+    if (!isMobileFilterOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileFilterOpen(false);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMobileFilterOpen]);
 
   const updateFilter = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -355,6 +382,17 @@ function ProductListingContent() {
                 </div>
               ))}
             </div>
+          ) : loadError ? (
+            <div className="py-20 text-center space-y-4" role="alert">
+              <div className="w-16 h-16 rounded-full bg-bg-soft mx-auto flex items-center justify-center">
+                <Filter className="w-8 h-8 text-foreground-muted" />
+              </div>
+              <h3 className="text-lg font-bold uppercase text-foreground">Chưa thể tải sản phẩm</h3>
+              <p className="text-xs text-foreground-muted max-w-sm mx-auto">{loadError}</p>
+              <Button onClick={() => setReloadKey((key) => key + 1)} variant="default" size="md">
+                Thử lại
+              </Button>
+            </div>
           ) : products.length === 0 ? (
             <div className="py-20 text-center space-y-4">
               <div className="w-16 h-16 rounded-full bg-bg-soft mx-auto flex items-center justify-center">
@@ -372,8 +410,8 @@ function ProductListingContent() {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {products.map((product, index) => (
+                <ProductCard key={product.id} product={product} priority={index < 2} />
               ))}
             </div>
           )}
@@ -382,19 +420,26 @@ function ProductListingContent() {
 
       {/* Mobile Filter Drawer */}
       {isMobileFilterOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden">
+        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden" role="presentation">
           <div
             onClick={() => setIsMobileFilterOpen(false)}
+            aria-hidden="true"
             className="fixed inset-0 bg-black/50 backdrop-blur-sm"
           />
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-sm bg-surface shadow-2xl flex flex-col justify-between p-6">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mobile-filter-title"
+              className="w-screen max-w-sm bg-surface shadow-2xl flex flex-col justify-between p-6"
+            >
               <div className="flex items-center justify-between pb-4 border-b border-border">
-                <h3 className="text-base font-bold uppercase tracking-wider text-foreground">
+                <h3 id="mobile-filter-title" className="text-base font-bold uppercase tracking-wider text-foreground">
                   {t('catalog.filters')}
                 </h3>
                 <button
                   onClick={() => setIsMobileFilterOpen(false)}
+                  aria-label="Đóng bộ lọc"
                   className="p-1 text-foreground-secondary hover:text-black"
                 >
                   <X className="w-5 h-5" />

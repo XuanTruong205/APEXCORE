@@ -114,11 +114,12 @@ export default function OrdersPage() {
                   className="flex items-center gap-3 bg-bg-secondary p-2 rounded-card border border-border flex-shrink-0"
                 >
                   <div className="relative w-12 h-12 rounded-input overflow-hidden bg-white flex-shrink-0">
-                    <Image
-                      src={item.image}
-                      alt={item.productName}
-                      fill
-                      className="object-cover object-center"
+                      <Image
+                        src={item.image}
+                        alt={item.productName}
+                        fill
+                        sizes="48px"
+                        className="object-cover object-center"
                     />
                   </div>
                   <div className="text-xs pr-2">
